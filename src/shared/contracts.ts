@@ -12,9 +12,14 @@ export interface DatabaseHealth {
 export interface StoryApi {
   getAppInfo: () => Promise<AppInfo>
   databaseHealthCheck: () => Promise<DatabaseHealth>
+  getStoryBoard: () => Promise<StoryBoard>
+  saveStoryBoard: (board: StoryBoard) => Promise<void>
 }
 
 export const IpcChannel = {
   getAppInfo: 'app:get-info',
-  databaseHealthCheck: 'database:health-check'
+  databaseHealthCheck: 'database:health-check',
+  getStoryBoard: 'story-board:get',
+  saveStoryBoard: 'story-board:save'
 } as const
+import type { StoryBoard } from './story.schemas'
