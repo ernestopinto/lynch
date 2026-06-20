@@ -1,0 +1,11 @@
+node_modules/
+.pnpm-store/
+out/
+dist/
+.vite/
+*.log
+*.tsbuildinfo
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

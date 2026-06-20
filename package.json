@@ -1,0 +1,66 @@
+{
+  "name": "lynch",
+  "version": "0.1.0",
+  "description": "Desktop creative writing and story-planning application",
+  "main": "./out/main/index.js",
+  "author": "Ernesto Pinto",
+  "license": "MIT",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "pnpm typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "pnpm build && electron-builder --dir",
+    "dist": "pnpm build && electron-builder",
+    "postinstall": "electron-rebuild --force --which-module better-sqlite3"
+  },
+  "dependencies": {
+    "@tiptap/starter-kit": "latest",
+    "@tiptap/vue-3": "latest",
+    "@vue-flow/background": "latest",
+    "@vue-flow/core": "latest",
+    "@vue-flow/controls": "latest",
+    "better-sqlite3": "latest",
+    "pinia": "latest",
+    "vue": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@electron-toolkit/tsconfig": "latest",
+    "@electron-toolkit/utils": "latest",
+    "@electron/rebuild": "latest",
+    "@tailwindcss/vite": "latest",
+    "@types/better-sqlite3": "latest",
+    "@types/node": "latest",
+    "@vitejs/plugin-vue": "latest",
+    "@vue/test-utils": "latest",
+    "electron": "latest",
+    "electron-builder": "latest",
+    "electron-vite": "latest",
+    "jsdom": "latest",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "^7.0.0",
+    "vitest": "latest",
+    "vue-tsc": "latest"
+  },
+  "build": {
+    "appId": "pt.ernestopinto.lynch",
+    "productName": "Lynch",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "packageManager": "pnpm@11.0.7"
+}
