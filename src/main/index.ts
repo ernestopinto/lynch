@@ -2,9 +2,12 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { DatabaseService } from './database/database.service'
+import { StoryBoardRepository } from './database/story-board.repository'
 import { IpcChannel, type AppInfo, type DatabaseHealth } from '../shared/contracts'
+import { storyBoardSchema, type StoryBoard } from '../shared/story.schemas'
 
 let databaseService: DatabaseService | undefined
+let storyBoardRepository: StoryBoardRepository | undefined
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -44,11 +47,23 @@ function registerIpcHandlers(): void {
       message: 'SQLite service is not initialized'
     }
   })
+
+  ipcMain.handle(IpcChannel.getStoryBoard, (): StoryBoard => {
+    return storyBoardRepository?.getBoard() ?? { chains: [], events: [], connectors: [] }
+  })
+
+  ipcMain.handle(IpcChannel.saveStoryBoard, (_, payload: unknown): void => {
+    if (!storyBoardRepository) {
+      throw new Error('Story board repository is not initialized')
+    }
+    storyBoardRepository.saveBoard(storyBoardSchema.parse(payload))
+  })
 }
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('pt.ernestopinto.lynch')
   databaseService = new DatabaseService(join(app.getPath('userData'), 'lynch.sqlite'))
+  storyBoardRepository = new StoryBoardRepository(databaseService.getConnection())
   registerIpcHandlers()
 
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
@@ -68,6 +83,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   databaseService?.close()
+  storyBoardRepository = undefined
   databaseService = undefined
 })
 

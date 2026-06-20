@@ -14,7 +14,9 @@ describe('useAppStore', () => {
       databaseHealthCheck: vi.fn().mockResolvedValue({
         ok: true,
         message: 'SQLite: OK'
-      })
+      }),
+      getStoryBoard: vi.fn().mockResolvedValue({ chains: [], events: [], connectors: [] }),
+      saveStoryBoard: vi.fn().mockResolvedValue(undefined)
     }
   })
 

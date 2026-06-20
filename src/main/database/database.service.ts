@@ -6,8 +6,13 @@ export class DatabaseService {
 
   public constructor(databasePath: string) {
     this.database = new Database(databasePath)
+    this.database.pragma('foreign_keys = ON')
     this.database.pragma('journal_mode = WAL')
     this.initializeHealthTable()
+  }
+
+  public getConnection(): Database.Database {
+    return this.database
   }
 
   public healthCheck(): DatabaseHealth {
