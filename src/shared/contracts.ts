@@ -1,3 +1,5 @@
+import type { StoryBoard, StoryProject } from './story.schemas'
+
 export interface AppInfo {
   name: string
   version: string
@@ -12,14 +14,31 @@ export interface DatabaseHealth {
 export interface StoryApi {
   getAppInfo: () => Promise<AppInfo>
   databaseHealthCheck: () => Promise<DatabaseHealth>
-  getStoryBoard: () => Promise<StoryBoard>
-  saveStoryBoard: (board: StoryBoard) => Promise<void>
+  listProjects: () => Promise<StoryProject[]>
+  createProject: (name: string) => Promise<StoryProject>
+  renameProject: (projectId: string, name: string) => Promise<StoryProject>
+  deleteProject: (projectId: string) => Promise<void>
+  loadProjectBoard: (projectId: string) => Promise<StoryBoard>
+  saveProjectBoard: (board: StoryBoard) => Promise<void>
+  getLastOpenedProjectId: () => Promise<string | null>
+  setLastOpenedProjectId: (projectId: string) => Promise<void>
+  setWindowCloseGuard: (hasUnsavedChanges: boolean) => void
+  onWindowCloseRequested: (callback: () => void) => () => void
+  confirmWindowClose: () => void
 }
 
 export const IpcChannel = {
   getAppInfo: 'app:get-info',
   databaseHealthCheck: 'database:health-check',
-  getStoryBoard: 'story-board:get',
-  saveStoryBoard: 'story-board:save'
+  listProjects: 'projects:list',
+  createProject: 'projects:create',
+  renameProject: 'projects:rename',
+  deleteProject: 'projects:delete',
+  loadProjectBoard: 'story-board:load-project',
+  saveProjectBoard: 'story-board:save-project',
+  getLastOpenedProjectId: 'projects:get-last-opened',
+  setLastOpenedProjectId: 'projects:set-last-opened',
+  windowCloseGuardChanged: 'window:close-guard-changed',
+  windowCloseRequested: 'window:close-requested',
+  confirmWindowClose: 'window:confirm-close'
 } as const
-import type { StoryBoard } from './story.schemas'

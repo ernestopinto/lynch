@@ -15,8 +15,17 @@ describe('useAppStore', () => {
         ok: true,
         message: 'SQLite: OK'
       }),
-      getStoryBoard: vi.fn().mockResolvedValue({ chains: [], events: [], connectors: [] }),
-      saveStoryBoard: vi.fn().mockResolvedValue(undefined)
+      listProjects: vi.fn(),
+      createProject: vi.fn(),
+      renameProject: vi.fn(),
+      deleteProject: vi.fn(),
+      loadProjectBoard: vi.fn(),
+      saveProjectBoard: vi.fn(),
+      getLastOpenedProjectId: vi.fn(),
+      setLastOpenedProjectId: vi.fn(),
+      setWindowCloseGuard: vi.fn(),
+      onWindowCloseRequested: vi.fn().mockReturnValue(() => undefined),
+      confirmWindowClose: vi.fn()
     }
   })
 
