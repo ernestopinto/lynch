@@ -4,13 +4,22 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { DatabaseService } from './database/database.service'
 import { StoryBoardRepository } from './database/story-board.repository'
 import { IpcChannel, type AppInfo, type DatabaseHealth } from '../shared/contracts'
-import { storyBoardSchema, type StoryBoard } from '../shared/story.schemas'
+import {
+  projectIdSchema,
+  projectNameSchema,
+  storyBoardSchema,
+  type StoryBoard,
+  type StoryProject
+} from '../shared/story.schemas'
 
 let databaseService: DatabaseService | undefined
 let storyBoardRepository: StoryBoardRepository | undefined
+let mainWindow: BrowserWindow | undefined
+let rendererHasUnsavedChanges = false
+let allowWindowClose = false
 
 function createWindow(): void {
-  const mainWindow = new BrowserWindow({
+  const createdWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 960,
@@ -24,13 +33,28 @@ function createWindow(): void {
       sandbox: false
     }
   })
+  mainWindow = createdWindow
 
-  mainWindow.on('ready-to-show', () => mainWindow.show())
+  rendererHasUnsavedChanges = false
+  allowWindowClose = false
+
+  createdWindow.on('ready-to-show', () => createdWindow.show())
+  createdWindow.on('close', (event) => {
+    if (rendererHasUnsavedChanges && !allowWindowClose) {
+      event.preventDefault()
+      createdWindow.webContents.send(IpcChannel.windowCloseRequested)
+    }
+  })
+  createdWindow.on('closed', () => {
+    if (mainWindow === createdWindow) {
+      mainWindow = undefined
+    }
+  })
 
   if (is.dev && process.env.ELECTRON_RENDERER_URL) {
-    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+    void createdWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
-    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    void createdWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
 
@@ -48,16 +72,60 @@ function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IpcChannel.getStoryBoard, (): StoryBoard => {
-    return storyBoardRepository?.getBoard() ?? { chains: [], events: [], connectors: [] }
+  ipcMain.handle(IpcChannel.listProjects, (): StoryProject[] => {
+    return getStoryBoardRepository().listProjects()
   })
 
-  ipcMain.handle(IpcChannel.saveStoryBoard, (_, payload: unknown): void => {
-    if (!storyBoardRepository) {
-      throw new Error('Story board repository is not initialized')
-    }
-    storyBoardRepository.saveBoard(storyBoardSchema.parse(payload))
+  ipcMain.handle(IpcChannel.createProject, (_, name: unknown): StoryProject => {
+    return getStoryBoardRepository().createProject(projectNameSchema.parse(name))
   })
+
+  ipcMain.handle(IpcChannel.renameProject, (_, projectId: unknown, name: unknown): StoryProject => {
+    return getStoryBoardRepository().renameProject(
+      projectIdSchema.parse(projectId),
+      projectNameSchema.parse(name)
+    )
+  })
+
+  ipcMain.handle(IpcChannel.deleteProject, (_, projectId: unknown): void => {
+    getStoryBoardRepository().deleteProject(projectIdSchema.parse(projectId))
+  })
+
+  ipcMain.handle(IpcChannel.loadProjectBoard, (_, projectId: unknown): StoryBoard => {
+    return getStoryBoardRepository().loadProjectBoard(projectIdSchema.parse(projectId))
+  })
+
+  ipcMain.handle(IpcChannel.saveProjectBoard, (_, payload: unknown): void => {
+    getStoryBoardRepository().saveProjectBoard(storyBoardSchema.parse(payload))
+  })
+
+  ipcMain.handle(IpcChannel.getLastOpenedProjectId, (): string | null => {
+    return getStoryBoardRepository().getLastOpenedProjectId()
+  })
+
+  ipcMain.handle(IpcChannel.setLastOpenedProjectId, (_, projectId: unknown): void => {
+    getStoryBoardRepository().setLastOpenedProjectId(projectIdSchema.parse(projectId))
+  })
+
+  ipcMain.on(IpcChannel.windowCloseGuardChanged, (event, hasUnsavedChanges: unknown): void => {
+    if (event.sender === mainWindow?.webContents && typeof hasUnsavedChanges === 'boolean') {
+      rendererHasUnsavedChanges = hasUnsavedChanges
+    }
+  })
+
+  ipcMain.on(IpcChannel.confirmWindowClose, (event): void => {
+    if (event.sender === mainWindow?.webContents) {
+      allowWindowClose = true
+      mainWindow.close()
+    }
+  })
+}
+
+function getStoryBoardRepository(): StoryBoardRepository {
+  if (!storyBoardRepository) {
+    throw new Error('Story board repository is not initialized')
+  }
+  return storyBoardRepository
 }
 
 app.whenReady().then(() => {
@@ -81,7 +149,7 @@ app.whenReady().then(() => {
   app.quit()
 })
 
-app.on('before-quit', () => {
+app.on('will-quit', () => {
   databaseService?.close()
   storyBoardRepository = undefined
   databaseService = undefined
