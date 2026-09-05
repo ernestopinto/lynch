@@ -6,6 +6,8 @@ import { useStoryBoardStore } from '../stores/story-board.store'
 const storyBoardStore = useStoryBoardStore()
 const { chains, chainWarnings, selectedChainId } = storeToRefs(storyBoardStore)
 const newChainName = ref('')
+const draggedChainId = ref<string | null>(null)
+const dragOverChainId = ref<string | null>(null)
 const emit = defineEmits<{ createEvent: [] }>()
 
 function eventCount(chainId: string): number {
@@ -28,6 +30,37 @@ function deleteSelectedChain(): void {
   if (selectedChainId.value) {
     storyBoardStore.deleteChain(selectedChainId.value)
   }
+}
+
+function startChainDrag(chainId: string, domEvent: DragEvent): void {
+  draggedChainId.value = chainId
+  if (domEvent.dataTransfer) {
+    domEvent.dataTransfer.effectAllowed = 'move'
+    domEvent.dataTransfer.setData('text/plain', chainId)
+  }
+}
+
+function dragOverChain(chainId: string, domEvent: DragEvent): void {
+  if (!draggedChainId.value || draggedChainId.value === chainId) {
+    return
+  }
+  dragOverChainId.value = chainId
+  if (domEvent.dataTransfer) {
+    domEvent.dataTransfer.dropEffect = 'move'
+  }
+}
+
+function dropChain(targetChainId: string, domEvent: DragEvent): void {
+  const sourceChainId = domEvent.dataTransfer?.getData('text/plain') || draggedChainId.value
+  if (sourceChainId) {
+    storyBoardStore.moveChain(sourceChainId, targetChainId)
+  }
+  resetChainDrag()
+}
+
+function resetChainDrag(): void {
+  draggedChainId.value = null
+  dragOverChainId.value = null
 }
 </script>
 
@@ -55,20 +88,30 @@ function deleteSelectedChain(): void {
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-2">
+    <div class="flex gap-2 overflow-x-auto pb-1">
       <button
         v-for="chain in chains"
         :key="chain.id"
         type="button"
-        class="flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors"
-        :class="chain.id === selectedChainId
-          ? 'border-white bg-slate-700 text-white'
-          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'"
+        class="flex max-w-[24rem] shrink-0 cursor-grab items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors active:cursor-grabbing"
+        :class="[
+          chain.id === selectedChainId
+            ? 'border-white bg-slate-700 text-white'
+            : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500',
+          chain.id === draggedChainId ? 'opacity-50' : '',
+          chain.id === dragOverChainId && chain.id !== draggedChainId ? 'ring-2 ring-amber-300/70' : ''
+        ]"
+        draggable="true"
+        :title="`Drag to reorder ${chain.name}`"
+        @dragstart="startChainDrag(chain.id, $event)"
+        @dragover.prevent="dragOverChain(chain.id, $event)"
+        @drop.prevent="dropChain(chain.id, $event)"
+        @dragend="resetChainDrag"
         @click="storyBoardStore.selectChain(chain.id)"
       >
         <span class="size-2 rounded-full" :style="{ backgroundColor: chain.color }" />
-        {{ chain.name }}
-        <span class="text-slate-400">{{ eventCount(chain.id) }}</span>
+        <span class="truncate">{{ chain.name }}</span>
+        <span class="shrink-0 text-slate-400">{{ eventCount(chain.id) }}</span>
         <span v-if="chainWarnings[chain.id]?.length" class="text-amber-300" title="Chain has warnings">⚠</span>
       </button>
     </div>
