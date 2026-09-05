@@ -8,7 +8,6 @@ const { chains, chainWarnings, selectedChainId } = storeToRefs(storyBoardStore)
 const newChainName = ref('')
 const draggedChainId = ref<string | null>(null)
 const dragOverChainId = ref<string | null>(null)
-const emit = defineEmits<{ createEvent: [] }>()
 
 function eventCount(chainId: string): number {
   return storyBoardStore.events.filter((event) => event.chainId === chainId).length
@@ -69,13 +68,6 @@ function resetChainDrag(): void {
     <div class="flex items-center justify-between">
       <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">Story chains</h3>
       <div class="flex gap-2">
-        <button
-          type="button"
-          class="rounded-md bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-200"
-          @click="emit('createEvent')"
-        >
-          + Event
-        </button>
         <button
           v-if="storyBoardStore.selectedChain"
           type="button"

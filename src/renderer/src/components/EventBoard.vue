@@ -183,7 +183,7 @@ function rectanglesOverlap(
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3">
-    <ChainControls @create-event="createEventNearVisibleTopLeft" />
+    <ChainControls />
     <div
       v-if="warningMessage"
       class="flex items-center justify-between rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100"
@@ -211,6 +211,13 @@ function rectanglesOverlap(
         <Background pattern-color="#334155" :gap="24" />
         <Controls />
       </VueFlow>
+      <button
+        type="button"
+        class="fixed bottom-[30vh] right-8 z-50 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 shadow-lg hover:bg-amber-200"
+        @click="createEventNearVisibleTopLeft"
+      >
+        + Event
+      </button>
       <button
         v-if="selectedConnectorId"
         type="button"

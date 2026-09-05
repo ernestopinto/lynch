@@ -19,6 +19,8 @@ const storyApi: StoryApi = {
   },
   getLastOpenedProjectId: () =>
     ipcRenderer.invoke(IpcChannel.getLastOpenedProjectId) as Promise<string | null>,
+  exportStory: (board: StoryBoard): Promise<boolean> =>
+    ipcRenderer.invoke(IpcChannel.exportStory, board) as Promise<boolean>,
   setLastOpenedProjectId: async (projectId: string): Promise<void> => {
     await ipcRenderer.invoke(IpcChannel.setLastOpenedProjectId, projectId)
   },

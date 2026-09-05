@@ -40,6 +40,7 @@ export const useStoryBoardStore = defineStore('story-board', () => {
   const selectedConnectorId = ref<string | null>(null)
   const isLoading = ref(false)
   const isSaving = ref(false)
+  const isExporting = ref(false)
   const isDirty = ref(false)
   const error = ref<string | null>(null)
   const warningMessage = ref<string | null>(null)
@@ -130,6 +131,21 @@ export const useStoryBoardStore = defineStore('story-board', () => {
       return false
     } finally {
       isSaving.value = false
+    }
+  }
+
+  async function exportStory(): Promise<void> {
+    if (isExporting.value || isLoading.value || !activeProject.value) {
+      return
+    }
+    isExporting.value = true
+    error.value = null
+    try {
+      await window.storyApi.exportStory(createBoardSnapshot())
+    } catch (exportError: unknown) {
+      error.value = toErrorMessage(exportError, 'Unable to export the story')
+    } finally {
+      isExporting.value = false
     }
   }
 
@@ -490,6 +506,8 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     selectedConnectorId,
     isLoading,
     isSaving,
+    isExporting,
+    exportStory,
     isDirty,
     error,
     warningMessage,

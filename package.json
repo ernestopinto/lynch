@@ -20,9 +20,10 @@
     "@tiptap/starter-kit": "latest",
     "@tiptap/vue-3": "latest",
     "@vue-flow/background": "latest",
-    "@vue-flow/core": "latest",
     "@vue-flow/controls": "latest",
+    "@vue-flow/core": "latest",
     "better-sqlite3": "latest",
+    "docx": "^9.7.1",
     "pinia": "latest",
     "vue": "latest",
     "zod": "latest"
