@@ -22,9 +22,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-slate-900 text-slate-100">
+  <div class="flex h-dvh flex-col overflow-hidden bg-slate-900 text-slate-100">
     <WindowCloseGuard />
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-700 bg-slate-950 px-6 py-4 shadow-lg">
+    <header class="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-slate-700 bg-slate-950 px-6 py-4 shadow-lg">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">{{ appName }}</h1>
         <p class="text-xs text-slate-400">

@@ -8,6 +8,8 @@ import {
 } from '../../../shared/story.schemas'
 import type { StoryEventNodeData } from '../stores/story-board.store'
 import { useStoryBoardStore } from '../stores/story-board.store'
+import EventTextEditor from './EventTextEditor.vue'
+import type { EventContent } from '../editor/event-note.mapper'
 
 const props = defineProps<{ id: string; data: StoryEventNodeData; selected: boolean }>()
 const storyBoardStore = useStoryBoardStore()
@@ -38,10 +40,8 @@ function onTitleInput(domEvent: Event): void {
   }
 }
 
-function onTextInput(domEvent: Event): void {
-  if (domEvent.currentTarget instanceof HTMLTextAreaElement) {
-    storyBoardStore.updateEventText(props.id, domEvent.currentTarget.value)
-  }
+function onTextChange(content: EventContent): void {
+  storyBoardStore.updateEventContent(props.id, content.text, content.notes)
 }
 
 function startResize(domEvent: PointerEvent): void {
@@ -136,12 +136,10 @@ onBeforeUnmount(() => {
         @pointerdown.stop
         @input="onTitleInput"
       />
-      <textarea
-        :value="data.event.text"
-        class="nodrag nowheel min-h-0 flex-1 resize-none bg-transparent pr-2 text-xs leading-5 outline-none"
-        aria-label="Event text"
-        @pointerdown.stop
-        @input="onTextInput"
+      <EventTextEditor
+        :text="data.event.text"
+        :notes="data.event.notes ?? []"
+        @change="onTextChange"
       />
     </div>
     <button

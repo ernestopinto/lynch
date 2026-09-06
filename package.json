@@ -11,18 +11,22 @@
     "preview": "electron-vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
+    "test:database": "node scripts/test-database.mjs",
     "test:watch": "vitest",
     "package": "pnpm build && electron-builder --dir",
     "dist": "pnpm build && electron-builder",
     "postinstall": "electron-rebuild --force --which-module better-sqlite3"
   },
   "dependencies": {
+    "@tiptap/core": "3.27.1",
+    "@tiptap/pm": "3.27.1",
     "@tiptap/starter-kit": "latest",
     "@tiptap/vue-3": "latest",
     "@vue-flow/background": "latest",
-    "@vue-flow/core": "latest",
     "@vue-flow/controls": "latest",
+    "@vue-flow/core": "latest",
     "better-sqlite3": "latest",
+    "docx": "^9.7.1",
     "pinia": "latest",
     "vue": "latest",
     "zod": "latest"

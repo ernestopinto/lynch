@@ -20,6 +20,7 @@ export interface StoryApi {
   deleteProject: (projectId: string) => Promise<void>
   loadProjectBoard: (projectId: string) => Promise<StoryBoard>
   saveProjectBoard: (board: StoryBoard) => Promise<void>
+  exportStory: (board: StoryBoard) => Promise<boolean>
   getLastOpenedProjectId: () => Promise<string | null>
   setLastOpenedProjectId: (projectId: string) => Promise<void>
   setWindowCloseGuard: (hasUnsavedChanges: boolean) => void
@@ -36,6 +37,7 @@ export const IpcChannel = {
   deleteProject: 'projects:delete',
   loadProjectBoard: 'story-board:load-project',
   saveProjectBoard: 'story-board:save-project',
+  exportStory: 'story-board:export',
   getLastOpenedProjectId: 'projects:get-last-opened',
   setLastOpenedProjectId: 'projects:set-last-opened',
   windowCloseGuardChanged: 'window:close-guard-changed',

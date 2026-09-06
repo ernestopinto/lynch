@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
+import { mapNotesByEvent, type StoryNoteRow } from './story-note.mapper'
 import {
   DEFAULT_STORY_EVENT_DIMENSIONS,
   projectIdSchema,
@@ -142,10 +143,18 @@ export class StoryBoardRepository {
       ORDER BY connector.created_at, connector.id
     `).all(id) as StoryConnectorRow[]
 
+    const noteRows = this.database.prepare(`
+      SELECT note.* FROM story_event_notes note
+      INNER JOIN story_events event ON event.id = note.event_id
+      INNER JOIN story_chains chain ON chain.id = event.chain_id
+      WHERE chain.project_id = ? ORDER BY note.range_from
+    `).all(id) as StoryNoteRow[]
+    const notesByEvent = mapNotesByEvent(noteRows)
+
     return storyBoardSchema.parse({
       project,
       chains: chainRows.map((row) => this.mapChain(row)),
-      events: eventRows.map((row) => this.mapEvent(row)),
+      events: eventRows.map((row) => ({ ...this.mapEvent(row), notes: notesByEvent.get(row.id) ?? [] })),
       connectors: connectorRows.map((row) => this.mapConnector(row))
     })
   }
@@ -186,6 +195,10 @@ export class StoryBoardRepository {
           @id, @chainId, @sourceEventId, @targetEventId, @createdAt, @updatedAt
         )
       `)
+      const insertNote = this.database.prepare(`
+        INSERT INTO story_event_notes (id, event_id, range_from, range_to, text, created_at, updated_at)
+        VALUES (@id, @eventId, @from, @to, @text, @createdAt, @updatedAt)
+      `)
 
       for (const chain of data.chains) {
         insertChain.run({ ...chain, color: chain.color ?? null })
@@ -199,6 +212,9 @@ export class StoryBoardRepository {
           cardWidth: dimensions.width,
           cardHeight: dimensions.height
         })
+        for (const note of event.notes ?? []) {
+          insertNote.run({ ...note, eventId: event.id })
+        }
       }
       for (const connector of data.connectors) {
         insertConnector.run(connector)
@@ -247,6 +263,18 @@ export class StoryBoardRepository {
     this.createDependentTablesAndIndexes()
     this.assignOrphanedChains()
     this.enforceProjectIdNotNull()
+    this.database.exec(`
+      CREATE TABLE IF NOT EXISTS story_event_notes (
+        id TEXT NOT NULL,
+        event_id TEXT NOT NULL REFERENCES story_events(id) ON DELETE CASCADE,
+        range_from INTEGER NOT NULL CHECK (range_from >= 0),
+        range_to INTEGER NOT NULL CHECK (range_to > range_from),
+        text TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (event_id, id)
+      );
+    `)
   }
 
   private createProjectAwareTables(): void {

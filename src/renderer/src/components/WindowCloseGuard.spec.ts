@@ -20,6 +20,7 @@ describe('WindowCloseGuard', () => {
     document.body.innerHTML = ''
     setActivePinia(createPinia())
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),

@@ -21,6 +21,7 @@ describe('useStoryBoardStore', () => {
       structuredClone(board)
     })
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -49,6 +50,7 @@ describe('useStoryBoardStore', () => {
   it('marks board edits as dirty and clears the flag after saving', async () => {
     const saveProjectBoard = vi.fn().mockResolvedValue(undefined)
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -73,8 +75,9 @@ describe('useStoryBoardStore', () => {
     expect(saveProjectBoard).toHaveBeenCalledOnce()
   })
 
-  it('places newly created chains at the start of the chain list', async () => {
+  it('places newly created chains at the end of the chain list', async () => {
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -94,15 +97,55 @@ describe('useStoryBoardStore', () => {
     const firstChain = store.createChain('First chain')
     const secondChain = store.createChain('Second chain')
 
-    expect(store.chains[0]?.id).toBe(secondChain?.id)
+    expect(store.chains[0]?.id).toBe(firstChain?.id)
     expect(store.chains[0]?.order).toBe(0)
-    expect(store.chains[1]?.id).toBe(firstChain?.id)
+    expect(store.chains[1]?.id).toBe(secondChain?.id)
     expect(store.chains[1]?.order).toBe(1)
     expect(store.selectedChainId).toBe(secondChain?.id)
   })
 
+  it('reorders chains and updates the generated preview order', async () => {
+    window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
+      getAppInfo: vi.fn(),
+      databaseHealthCheck: vi.fn(),
+      listProjects: vi.fn(),
+      createProject: vi.fn(),
+      renameProject: vi.fn(),
+      deleteProject: vi.fn(),
+      loadProjectBoard: vi.fn().mockResolvedValue({ project, chains: [], events: [], connectors: [] }),
+      saveProjectBoard: vi.fn(),
+      getLastOpenedProjectId: vi.fn(),
+      setLastOpenedProjectId: vi.fn(),
+      setWindowCloseGuard: vi.fn(),
+      onWindowCloseRequested: vi.fn().mockReturnValue(() => undefined),
+      confirmWindowClose: vi.fn()
+    }
+    const store = useStoryBoardStore()
+    await store.loadBoard(project.id)
+    const firstChain = store.createChain('First chain')
+    const secondChain = store.createChain('Second chain')
+    const thirdChain = store.createChain('Third chain')
+
+    store.moveChain(thirdChain?.id ?? '', firstChain?.id ?? '')
+
+    expect(store.chains.map((chain) => chain.id)).toEqual([
+      thirdChain?.id,
+      firstChain?.id,
+      secondChain?.id
+    ])
+    expect(store.chains.map((chain) => chain.order)).toEqual([0, 1, 2])
+    expect(store.generatedStoryPreview.map((section) => section.chain.id)).toEqual([
+      thirdChain?.id,
+      firstChain?.id,
+      secondChain?.id
+    ])
+    expect(store.isDirty).toBe(true)
+  })
+
   it('deletes a chain with its events and connectors', async () => {
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -141,6 +184,7 @@ describe('useStoryBoardStore', () => {
 
   it('places new events at an explicit position and appends them to the chain path', async () => {
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -174,6 +218,7 @@ describe('useStoryBoardStore', () => {
 
   it('normalizes loaded chains with unconnected sequential events', async () => {
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -235,6 +280,7 @@ describe('useStoryBoardStore', () => {
   it('maps saved positions without sharing mutable objects with Vue Flow', async () => {
     const savedPosition = { x: -863, y: -2324 }
     window.storyApi = {
+      exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),

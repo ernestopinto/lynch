@@ -6,7 +6,8 @@ import { useStoryBoardStore } from '../stores/story-board.store'
 const storyBoardStore = useStoryBoardStore()
 const { chains, chainWarnings, selectedChainId } = storeToRefs(storyBoardStore)
 const newChainName = ref('')
-const emit = defineEmits<{ createEvent: [] }>()
+const draggedChainId = ref<string | null>(null)
+const dragOverChainId = ref<string | null>(null)
 
 function eventCount(chainId: string): number {
   return storyBoardStore.events.filter((event) => event.chainId === chainId).length
@@ -29,20 +30,44 @@ function deleteSelectedChain(): void {
     storyBoardStore.deleteChain(selectedChainId.value)
   }
 }
+
+function startChainDrag(chainId: string, domEvent: DragEvent): void {
+  draggedChainId.value = chainId
+  if (domEvent.dataTransfer) {
+    domEvent.dataTransfer.effectAllowed = 'move'
+    domEvent.dataTransfer.setData('text/plain', chainId)
+  }
+}
+
+function dragOverChain(chainId: string, domEvent: DragEvent): void {
+  if (!draggedChainId.value || draggedChainId.value === chainId) {
+    return
+  }
+  dragOverChainId.value = chainId
+  if (domEvent.dataTransfer) {
+    domEvent.dataTransfer.dropEffect = 'move'
+  }
+}
+
+function dropChain(targetChainId: string, domEvent: DragEvent): void {
+  const sourceChainId = domEvent.dataTransfer?.getData('text/plain') || draggedChainId.value
+  if (sourceChainId) {
+    storyBoardStore.moveChain(sourceChainId, targetChainId)
+  }
+  resetChainDrag()
+}
+
+function resetChainDrag(): void {
+  draggedChainId.value = null
+  dragOverChainId.value = null
+}
 </script>
 
 <template>
-  <aside class="space-y-3 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
-    <div class="flex items-center justify-between">
-      <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">Story chains</h3>
-      <div class="flex gap-2">
-        <button
-          type="button"
-          class="rounded-md bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-200"
-          @click="emit('createEvent')"
-        >
-          + Event
-        </button>
+  <aside class="flex min-h-0 min-w-0 flex-col gap-3 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+    <div class="flex shrink-0 items-center justify-between gap-2">
+      <h3 class="text-xl font-semibold text-white">Story Chains</h3>
+      <div class="flex shrink-0 items-center gap-2">
         <button
           v-if="storyBoardStore.selectedChain"
           type="button"
@@ -52,29 +77,40 @@ function deleteSelectedChain(): void {
         >
           Delete
         </button>
+        <slot name="header-actions" />
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-2">
+    <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
       <button
         v-for="chain in chains"
         :key="chain.id"
         type="button"
-        class="flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors"
-        :class="chain.id === selectedChainId
-          ? 'border-white bg-slate-700 text-white'
-          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'"
+        class="flex w-full min-w-0 shrink-0 cursor-grab items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors active:cursor-grabbing"
+        :class="[
+          chain.id === selectedChainId
+            ? 'border-white bg-slate-700 text-white'
+            : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500',
+          chain.id === draggedChainId ? 'opacity-50' : '',
+          chain.id === dragOverChainId && chain.id !== draggedChainId ? 'ring-2 ring-amber-300/70' : ''
+        ]"
+        draggable="true"
+        :title="`Drag to reorder ${chain.name}`"
+        @dragstart="startChainDrag(chain.id, $event)"
+        @dragover.prevent="dragOverChain(chain.id, $event)"
+        @drop.prevent="dropChain(chain.id, $event)"
+        @dragend="resetChainDrag"
         @click="storyBoardStore.selectChain(chain.id)"
       >
-        <span class="size-2 rounded-full" :style="{ backgroundColor: chain.color }" />
-        {{ chain.name }}
-        <span class="text-slate-400">{{ eventCount(chain.id) }}</span>
+        <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: chain.color }" />
+        <span class="min-w-0 flex-1 truncate">{{ chain.name }}</span>
+        <span class="shrink-0 text-slate-400">{{ eventCount(chain.id) }}</span>
         <span v-if="chainWarnings[chain.id]?.length" class="text-amber-300" title="Chain has warnings">⚠</span>
       </button>
     </div>
 
-    <div class="grid gap-2 sm:grid-cols-2">
-      <form class="flex gap-2" @submit.prevent="createChain">
+    <div class="grid min-w-0 shrink-0 grid-cols-[minmax(0,1fr)] gap-2">
+      <form class="flex min-w-0 gap-2" @submit.prevent="createChain">
         <input
           v-model="newChainName"
           class="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs outline-none focus:border-amber-300"
@@ -86,7 +122,7 @@ function deleteSelectedChain(): void {
         v-if="storyBoardStore.selectedChain"
         :key="storyBoardStore.selectedChain.id"
         :value="storyBoardStore.selectedChain.name"
-        class="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs outline-none focus:border-amber-300"
+        class="min-w-0 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs outline-none focus:border-amber-300"
         aria-label="Rename selected chain"
         @change="renameSelectedChain"
       />

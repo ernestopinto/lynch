@@ -4,6 +4,7 @@ import { MarkerType, Position, type Edge, type Node } from '@vue-flow/core'
 import {
   buildStoryPreview,
   orderStoryChains,
+  sortStoryChains,
   validateConnectorCandidate
 } from '../../../shared/story-chain.logic'
 import {
@@ -16,6 +17,7 @@ import {
   type StoryConnector,
   type StoryDimensions,
   type StoryEvent,
+  type StoryNote,
   type StoryProject,
   type StoryPosition
 } from '../../../shared/story.schemas'
@@ -39,6 +41,7 @@ export const useStoryBoardStore = defineStore('story-board', () => {
   const selectedConnectorId = ref<string | null>(null)
   const isLoading = ref(false)
   const isSaving = ref(false)
+  const isExporting = ref(false)
   const isDirty = ref(false)
   const error = ref<string | null>(null)
   const warningMessage = ref<string | null>(null)
@@ -132,6 +135,21 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     }
   }
 
+  async function exportStory(): Promise<void> {
+    if (isExporting.value || isLoading.value || !activeProject.value) {
+      return
+    }
+    isExporting.value = true
+    error.value = null
+    try {
+      await window.storyApi.exportStory(createBoardSnapshot())
+    } catch (exportError: unknown) {
+      error.value = toErrorMessage(exportError, 'Unable to export the story')
+    } finally {
+      isExporting.value = false
+    }
+  }
+
   function createChain(name: string): StoryChain | null {
     const trimmedName = name.trim()
     if (!trimmedName || !activeProject.value) {
@@ -139,23 +157,50 @@ export const useStoryBoardStore = defineStore('story-board', () => {
       return null
     }
     const timestamp = new Date().toISOString()
-    chains.value.forEach((chain) => {
-      chain.order += 1
-      chain.updatedAt = timestamp
-    })
+    const nextOrder = chains.value.reduce(
+      (highestOrder, chain) => Math.max(highestOrder, chain.order),
+      -1
+    ) + 1
     const storyChain: StoryChain = {
       id: crypto.randomUUID(),
       projectId: activeProject.value.id,
       name: trimmedName,
       color: chainColors[chains.value.length % chainColors.length],
-      order: 0,
+      order: nextOrder,
       createdAt: timestamp,
       updatedAt: timestamp
     }
-    chains.value.unshift(storyChain)
+    chains.value.push(storyChain)
     markDirty()
     selectChain(storyChain.id)
     return storyChain
+  }
+
+  function moveChain(chainId: string, targetChainId: string): void {
+    if (chainId === targetChainId) {
+      return
+    }
+
+    const orderedChains = sortStoryChains(chains.value)
+    const sourceIndex = orderedChains.findIndex((chain) => chain.id === chainId)
+    const targetIndex = orderedChains.findIndex((chain) => chain.id === targetChainId)
+    if (sourceIndex < 0 || targetIndex < 0) {
+      return
+    }
+
+    const [movedChain] = orderedChains.splice(sourceIndex, 1)
+    if (!movedChain) {
+      return
+    }
+    orderedChains.splice(targetIndex, 0, movedChain)
+
+    const timestamp = new Date().toISOString()
+    chains.value = orderedChains.map((chain, index) => ({
+      ...chain,
+      order: index,
+      updatedAt: timestamp
+    }))
+    markDirty()
   }
 
   function renameChain(chainId: string, name: string): void {
@@ -238,7 +283,14 @@ export const useStoryBoardStore = defineStore('story-board', () => {
   }
 
   function updateEventText(eventId: string, text: string): void {
-    updateEvent(eventId, (event) => { event.text = text })
+    updateEventContent(eventId, text, [])
+  }
+
+  function updateEventContent(eventId: string, text: string, notes: StoryNote[]): void {
+    updateEvent(eventId, (event) => {
+      event.text = text
+      event.notes = notes.map((note) => ({ ...note }))
+    })
   }
 
   function updateEventPosition(eventId: string, position: StoryPosition): void {
@@ -383,6 +435,7 @@ export const useStoryBoardStore = defineStore('story-board', () => {
       chains: chains.value.map((chain) => ({ ...chain })),
       events: events.value.map((event) => ({
         ...event,
+        notes: event.notes?.map((note) => ({ ...note })),
         position: { ...event.position },
         dimensions: getEventDimensions(event)
       })),
@@ -462,6 +515,8 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     selectedConnectorId,
     isLoading,
     isSaving,
+    isExporting,
+    exportStory,
     isDirty,
     error,
     warningMessage,
@@ -480,12 +535,14 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     resetBoardState,
     updateActiveProject,
     createChain,
+    moveChain,
     renameChain,
     deleteChain,
     selectChain,
     createEvent,
     updateEventTitle,
     updateEventText,
+    updateEventContent,
     updateEventPosition,
     updateEventDimensions,
     selectEvent,
