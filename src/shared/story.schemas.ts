@@ -54,15 +54,37 @@ export const storyChainSchema = z.object({
   updatedAt: z.string().datetime()
 })
 
+export const storyNoteSchema = z.object({
+  id: z.string().min(1),
+  from: z.number().int().nonnegative(),
+  to: z.number().int().positive(),
+  text: z.string().trim().min(1).max(10000),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime()
+})
+
+export type StoryNote = z.infer<typeof storyNoteSchema>
+
 export const storyEventSchema = z.object({
   id: z.string().min(1),
   chainId: z.string().min(1),
   title: z.string(),
   text: z.string(),
+  notes: z.array(storyNoteSchema).optional(),
   position: storyPositionSchema,
   dimensions: storyDimensionsSchema.optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime()
+}).superRefine((event, context) => {
+  const ids = new Set<string>()
+  let previousEnd = 0
+  for (const note of [...(event.notes ?? [])].sort((left, right) => left.from - right.from)) {
+    if (ids.has(note.id) || note.from < previousEnd || note.from >= note.to || note.to > event.text.length) {
+      context.addIssue({ code: 'custom', path: ['notes'], message: 'Notes must have unique IDs and valid, non-overlapping text ranges.' })
+    }
+    ids.add(note.id)
+    previousEnd = note.to
+  }
 })
 
 export const storyConnectorSchema = z.object({

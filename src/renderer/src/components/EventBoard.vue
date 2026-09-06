@@ -17,7 +17,6 @@ import {
   type StoryDimensions,
   type StoryPosition
 } from '../../../shared/story.schemas'
-import ChainControls from './ChainControls.vue'
 import StoryEventNode from './StoryEventNode.vue'
 import { type StoryEventNodeData, useStoryBoardStore } from '../stores/story-board.store'
 
@@ -182,8 +181,7 @@ function rectanglesOverlap(
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col gap-3">
-    <ChainControls />
+  <div class="flex h-full min-h-0 min-w-0 flex-col gap-3">
     <div
       v-if="warningMessage"
       class="flex items-center justify-between rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100"
@@ -213,7 +211,7 @@ function rectanglesOverlap(
       </VueFlow>
       <button
         type="button"
-        class="fixed bottom-[30vh] right-8 z-50 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 shadow-lg hover:bg-amber-200"
+        class="absolute bottom-4 right-4 z-10 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 shadow-lg hover:bg-amber-200"
         @click="createEventNearVisibleTopLeft"
       >
         + Event

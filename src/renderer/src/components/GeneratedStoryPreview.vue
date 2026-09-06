@@ -7,7 +7,7 @@ const { generatedStoryPreview } = storeToRefs(storyBoardStore)
 </script>
 
 <template>
-  <div class="min-h-0 flex-1 space-y-5 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/60 p-5">
+  <div class="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/60 p-5 [overflow-wrap:anywhere]">
     <section v-for="section in generatedStoryPreview" :key="section.chain.id" class="space-y-3">
       <div class="flex items-center gap-2 border-b border-slate-700 pb-2">
         <span class="size-2.5 rounded-full" :style="{ backgroundColor: section.chain.color }" />

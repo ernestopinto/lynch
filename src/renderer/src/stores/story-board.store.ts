@@ -17,6 +17,7 @@ import {
   type StoryConnector,
   type StoryDimensions,
   type StoryEvent,
+  type StoryNote,
   type StoryProject,
   type StoryPosition
 } from '../../../shared/story.schemas'
@@ -282,7 +283,14 @@ export const useStoryBoardStore = defineStore('story-board', () => {
   }
 
   function updateEventText(eventId: string, text: string): void {
-    updateEvent(eventId, (event) => { event.text = text })
+    updateEventContent(eventId, text, [])
+  }
+
+  function updateEventContent(eventId: string, text: string, notes: StoryNote[]): void {
+    updateEvent(eventId, (event) => {
+      event.text = text
+      event.notes = notes.map((note) => ({ ...note }))
+    })
   }
 
   function updateEventPosition(eventId: string, position: StoryPosition): void {
@@ -427,6 +435,7 @@ export const useStoryBoardStore = defineStore('story-board', () => {
       chains: chains.value.map((chain) => ({ ...chain })),
       events: events.value.map((event) => ({
         ...event,
+        notes: event.notes?.map((note) => ({ ...note })),
         position: { ...event.position },
         dimensions: getEventDimensions(event)
       })),
@@ -533,6 +542,7 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     createEvent,
     updateEventTitle,
     updateEventText,
+    updateEventContent,
     updateEventPosition,
     updateEventDimensions,
     selectEvent,

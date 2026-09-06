@@ -64,10 +64,10 @@ function resetChainDrag(): void {
 </script>
 
 <template>
-  <aside class="space-y-3 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
-    <div class="flex items-center justify-between">
-      <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">Story chains</h3>
-      <div class="flex gap-2">
+  <aside class="flex min-h-0 min-w-0 flex-col gap-3 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+    <div class="flex shrink-0 items-center justify-between gap-2">
+      <h3 class="text-xl font-semibold text-white">Story Chains</h3>
+      <div class="flex shrink-0 items-center gap-2">
         <button
           v-if="storyBoardStore.selectedChain"
           type="button"
@@ -77,15 +77,16 @@ function resetChainDrag(): void {
         >
           Delete
         </button>
+        <slot name="header-actions" />
       </div>
     </div>
 
-    <div class="flex gap-2 overflow-x-auto pb-1">
+    <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
       <button
         v-for="chain in chains"
         :key="chain.id"
         type="button"
-        class="flex max-w-[24rem] shrink-0 cursor-grab items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors active:cursor-grabbing"
+        class="flex w-full min-w-0 shrink-0 cursor-grab items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors active:cursor-grabbing"
         :class="[
           chain.id === selectedChainId
             ? 'border-white bg-slate-700 text-white'
@@ -101,15 +102,15 @@ function resetChainDrag(): void {
         @dragend="resetChainDrag"
         @click="storyBoardStore.selectChain(chain.id)"
       >
-        <span class="size-2 rounded-full" :style="{ backgroundColor: chain.color }" />
-        <span class="truncate">{{ chain.name }}</span>
+        <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: chain.color }" />
+        <span class="min-w-0 flex-1 truncate">{{ chain.name }}</span>
         <span class="shrink-0 text-slate-400">{{ eventCount(chain.id) }}</span>
         <span v-if="chainWarnings[chain.id]?.length" class="text-amber-300" title="Chain has warnings">⚠</span>
       </button>
     </div>
 
-    <div class="grid gap-2 sm:grid-cols-2">
-      <form class="flex gap-2" @submit.prevent="createChain">
+    <div class="grid min-w-0 shrink-0 grid-cols-[minmax(0,1fr)] gap-2">
+      <form class="flex min-w-0 gap-2" @submit.prevent="createChain">
         <input
           v-model="newChainName"
           class="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs outline-none focus:border-amber-300"
@@ -121,7 +122,7 @@ function resetChainDrag(): void {
         v-if="storyBoardStore.selectedChain"
         :key="storyBoardStore.selectedChain.id"
         :value="storyBoardStore.selectedChain.name"
-        class="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs outline-none focus:border-amber-300"
+        class="min-w-0 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs outline-none focus:border-amber-300"
         aria-label="Rename selected chain"
         @change="renameSelectedChain"
       />

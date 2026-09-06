@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@tiptap/core':
+        specifier: 3.27.1
+        version: 3.27.1(@tiptap/pm@3.27.1)
+      '@tiptap/pm':
+        specifier: 3.27.1
+        version: 3.27.1
       '@tiptap/starter-kit':
         specifier: latest
         version: 3.27.1
