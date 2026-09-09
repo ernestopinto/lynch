@@ -21,7 +21,7 @@ it('keeps note edits pending and saves a detached snapshot only on project Save'
     loadProjectBoard: vi.fn().mockResolvedValue(board), saveProjectBoard: save,
     getAppInfo: vi.fn(), databaseHealthCheck: vi.fn(), listProjects: vi.fn(),
     createProject: vi.fn(), renameProject: vi.fn(), deleteProject: vi.fn(),
-    getLastOpenedProjectId: vi.fn(), setLastOpenedProjectId: vi.fn(), exportStory: vi.fn(),
+    getLastOpenedProjectId: vi.fn(), setLastOpenedProjectId: vi.fn(), exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn(),
     setWindowCloseGuard: vi.fn(), onWindowCloseRequested: vi.fn(), confirmWindowClose: vi.fn()
   }
   const store = useStoryBoardStore()

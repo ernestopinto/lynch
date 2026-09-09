@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { StoryBoard } from '../../shared/story.schemas'
 import { StoryBoardRepository } from './story-board.repository'
+import { parseProjectFile, serializeProjectFile } from '../../shared/project-file.mapper'
 
 let database: Database.Database
 let repository: StoryBoardRepository
@@ -38,6 +39,39 @@ afterEach(() => {
 })
 
 describe('SQLite event notes', () => {
+  it('imports a portable project into another installation with its notes and layout', () => {
+    const foreign = new Database(':memory:')
+    foreign.pragma('foreign_keys = ON')
+    try {
+      const destination = new StoryBoardRepository(foreign)
+      repository.saveProjectBoard(board)
+      const exported = repository.loadProjectBoard(board.project.id)
+      destination.importProjectBoard(parseProjectFile(serializeProjectFile(exported)))
+      expect(destination.loadProjectBoard(board.project.id)).toEqual(exported)
+    } finally {
+      foreign.close()
+    }
+  })
+
+  it('requires overwrite authorization and replaces existing project contents', () => {
+    repository.saveProjectBoard(board)
+    expect(() => repository.importProjectBoard(board)).toThrow('Overwrite confirmation')
+    repository.importProjectBoard({ ...board, events: [] }, true)
+    expect(repository.loadProjectBoard(board.project.id).events).toEqual([])
+  })
+
+  it('rolls back an overwrite and remembered project when foreign IDs collide', () => {
+    repository.saveProjectBoard(board)
+    repository.setLastOpenedProjectId(board.project.id)
+    const other = repository.createProject('Other')
+    repository.saveProjectBoard({ ...board, project: other, chains: board.chains.map((chain) => ({ ...chain, id: 'occupied', projectId: other.id })), events: [] })
+    const invalid = { ...board, chains: board.chains.map((chain) => ({ ...chain, id: 'occupied' })), events: [] }
+    expect(() => repository.importProjectBoard(invalid, true)).toThrow()
+    expect(repository.loadProjectBoard(board.project.id).events[0]?.notes).toEqual(board.events[0]?.notes)
+    expect(repository.getLastOpenedProjectId()).toBe(board.project.id)
+    expect(repository.loadProjectBoard(other.id).chains[0]?.id).toBe('occupied')
+  })
+
   it('persists notes and exact ranges after closing and reopening the database', () => {
     repository.saveProjectBoard(board)
     database.close()

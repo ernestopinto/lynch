@@ -4,6 +4,7 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { DatabaseService } from './database/database.service'
 import { StoryBoardRepository } from './database/story-board.repository'
 import { StoryExportService } from './export/story-export.service'
+import { ProjectTransferService } from './export/project-transfer.service'
 import { IpcChannel, type AppInfo, type DatabaseHealth } from '../shared/contracts'
 import {
   projectIdSchema,
@@ -60,6 +61,15 @@ function createWindow(): void {
 }
 
 function registerIpcHandlers(): void {
+  const projectTransferService = new ProjectTransferService(getStoryBoardRepository())
+  ipcMain.handle(IpcChannel.exportProject, async (event, payload: unknown): Promise<boolean> => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('The story window is unavailable.')
+    return projectTransferService.export(storyBoardSchema.parse(payload), mainWindow)
+  })
+  ipcMain.handle(IpcChannel.importProject, async (event): Promise<StoryProject | null> => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('The story window is unavailable.')
+    return projectTransferService.import(mainWindow)
+  })
   const storyExportService = new StoryExportService()
   ipcMain.handle(IpcChannel.exportStory, async (event, payload: unknown): Promise<boolean> => {
     if (!mainWindow || event.sender !== mainWindow.webContents) {
