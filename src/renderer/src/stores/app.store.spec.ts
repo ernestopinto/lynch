@@ -6,7 +6,7 @@ describe('useAppStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn().mockResolvedValue({
         name: 'Lynch',
         version: '0.1.0',

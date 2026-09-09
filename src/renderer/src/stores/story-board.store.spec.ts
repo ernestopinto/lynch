@@ -21,7 +21,7 @@ describe('useStoryBoardStore', () => {
       structuredClone(board)
     })
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -50,7 +50,7 @@ describe('useStoryBoardStore', () => {
   it('marks board edits as dirty and clears the flag after saving', async () => {
     const saveProjectBoard = vi.fn().mockResolvedValue(undefined)
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -77,7 +77,7 @@ describe('useStoryBoardStore', () => {
 
   it('places newly created chains at the end of the chain list', async () => {
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -106,7 +106,7 @@ describe('useStoryBoardStore', () => {
 
   it('reorders chains and updates the generated preview order', async () => {
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -145,7 +145,7 @@ describe('useStoryBoardStore', () => {
 
   it('deletes a chain with its events and connectors', async () => {
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -184,7 +184,7 @@ describe('useStoryBoardStore', () => {
 
   it('places new events at an explicit position and appends them to the chain path', async () => {
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -218,7 +218,7 @@ describe('useStoryBoardStore', () => {
 
   it('normalizes loaded chains with unconnected sequential events', async () => {
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),
@@ -280,7 +280,7 @@ describe('useStoryBoardStore', () => {
   it('maps saved positions without sharing mutable objects with Vue Flow', async () => {
     const savedPosition = { x: -863, y: -2324 }
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn(),

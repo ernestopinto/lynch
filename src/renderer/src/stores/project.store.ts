@@ -12,6 +12,37 @@ export const useProjectStore = defineStore('projects', () => {
     projects.value.find((project) => project.id === activeProjectId.value) ?? null
   )
 
+  async function exportProject(): Promise<void> {
+    if (isLoading.value || !activeProject.value) return
+    isLoading.value = true
+    error.value = null
+    try {
+      await window.storyApi.exportProject(useStoryBoardStore().createBoardSnapshot())
+    } catch (transferError: unknown) {
+      error.value = toErrorMessage(transferError, 'Unable to export the project')
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function importProject(): Promise<void> {
+    if (isLoading.value) return
+    isLoading.value = true
+    error.value = null
+    try {
+      const project = await window.storyApi.importProject()
+      if (!project) return
+      const index = projects.value.findIndex((existing) => existing.id === project.id)
+      if (index >= 0) projects.value[index] = project
+      else projects.value.push(project)
+      await openProject(project.id)
+    } catch (transferError: unknown) {
+      error.value = toErrorMessage(transferError, 'Unable to import the project')
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   async function loadProjects(): Promise<void> {
     isLoading.value = true
     error.value = null
@@ -130,6 +161,8 @@ export const useProjectStore = defineStore('projects', () => {
     isLoading,
     error,
     loadProjects,
+    exportProject,
+    importProject,
     initializeProjects,
     createProject,
     renameProject,

@@ -22,7 +22,7 @@ describe('ProjectControls', () => {
     document.body.innerHTML = ''
     setActivePinia(createPinia())
     window.storyApi = {
-      exportStory: vi.fn().mockResolvedValue(true),
+      exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
       listProjects: vi.fn().mockResolvedValue([firstProject, secondProject]),
@@ -56,6 +56,34 @@ describe('ProjectControls', () => {
   afterEach(() => {
     wrapper.unmount()
     document.body.innerHTML = ''
+  })
+
+  it('exports current unsaved project content without saving it', async () => {
+    useStoryBoardStore().createChain('Unsaved chain')
+    await clickButton('Export project')
+    await flushPromises()
+    expect(window.storyApi.exportProject).toHaveBeenCalledWith(expect.objectContaining({ chains: [expect.objectContaining({ name: 'Unsaved chain' })] }))
+    expect(window.storyApi.saveProjectBoard).not.toHaveBeenCalled()
+    expect(useStoryBoardStore().isDirty).toBe(true)
+  })
+
+  it('keeps unsaved content when import is cancelled after choosing discard', async () => {
+    useStoryBoardStore().createChain('Unsaved chain')
+    await clickButton('Import project')
+    expect(window.storyApi.importProject).not.toHaveBeenCalled()
+    await clickButton('Don’t save')
+    await flushPromises()
+    expect(window.storyApi.importProject).toHaveBeenCalledOnce()
+    expect(useStoryBoardStore().isDirty).toBe(true)
+    expect(useStoryBoardStore().chains[0]?.name).toBe('Unsaved chain')
+  })
+
+  it('opens a successfully imported project', async () => {
+    vi.mocked(window.storyApi.importProject).mockResolvedValue(secondProject)
+    await clickButton('Import project')
+    await flushPromises()
+    expect(useProjectStore().activeProjectId).toBe(secondProject.id)
+    expect(useStoryBoardStore().isDirty).toBe(false)
   })
 
   it('creates a named project from a modal and opens an empty canvas', async () => {

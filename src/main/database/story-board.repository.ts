@@ -159,6 +159,21 @@ export class StoryBoardRepository {
     })
   }
 
+  public importProjectBoard(board: StoryBoard, overwrite = false): StoryProject {
+    const validated = storyBoardSchema.parse(board)
+    return this.database.transaction((): StoryProject => {
+      const exists = this.listProjects().some((project) => project.id === validated.project.id)
+      if (exists && !overwrite) throw new Error('Overwrite confirmation is required.')
+      if (exists) this.deleteProject(validated.project.id)
+      this.database.prepare(`
+        INSERT INTO story_projects (id, name, created_at, updated_at)
+        VALUES (@id, @name, @createdAt, @updatedAt)
+      `).run(validated.project)
+      this.saveProjectBoard(validated)
+      return validated.project
+    })()
+  }
+
   public saveProjectBoard(board: StoryBoard): void {
     const validatedBoard = storyBoardSchema.parse(board)
     this.getProject(validatedBoard.project.id)

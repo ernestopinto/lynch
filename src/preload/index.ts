@@ -3,6 +3,10 @@ import { IpcChannel, type StoryApi } from '../shared/contracts'
 import type { StoryBoard, StoryProject } from '../shared/story.schemas'
 
 const storyApi: StoryApi = {
+  exportProject: (board: StoryBoard): Promise<boolean> =>
+    ipcRenderer.invoke(IpcChannel.exportProject, board) as Promise<boolean>,
+  importProject: (): Promise<StoryProject | null> =>
+    ipcRenderer.invoke(IpcChannel.importProject) as Promise<StoryProject | null>,
   getAppInfo: () => ipcRenderer.invoke(IpcChannel.getAppInfo),
   databaseHealthCheck: () => ipcRenderer.invoke(IpcChannel.databaseHealthCheck),
   listProjects: () => ipcRenderer.invoke(IpcChannel.listProjects) as Promise<StoryProject[]>,

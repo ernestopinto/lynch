@@ -9,10 +9,12 @@ import { useStoryBoardStore } from '../stores/story-board.store'
 
 const PendingProjectActionType = {
   create: 'create',
+  import: 'import',
   open: 'open'
 } as const
 
 type PendingProjectAction =
+  | { type: typeof PendingProjectActionType.import }
   | { type: typeof PendingProjectActionType.create; name: string }
   | { type: typeof PendingProjectActionType.open; projectId: string }
 
@@ -92,6 +94,8 @@ async function continuePendingAction(): Promise<void> {
 async function executeProjectAction(action: PendingProjectAction): Promise<void> {
   if (action.type === PendingProjectActionType.create) {
     await projectStore.createProject(action.name)
+  } else if (action.type === PendingProjectActionType.import) {
+    await projectStore.importProject()
   } else {
     await projectStore.openProject(action.projectId)
   }
@@ -99,7 +103,7 @@ async function executeProjectAction(action: PendingProjectAction): Promise<void>
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
+  <fieldset class="flex flex-wrap items-center gap-2" :disabled="isLoading" aria-label="Project controls">
     <select
       :value="activeProjectId ?? ''"
       class="max-w-52 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-amber-300"
@@ -120,7 +124,13 @@ async function executeProjectAction(action: PendingProjectAction): Promise<void>
     <button type="button" class="rounded-md border border-rose-500/50 px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-500/10" :disabled="!activeProject" @click="deleteDialogOpen = true">
       Delete
     </button>
-  </div>
+    <button type="button" class="rounded-md border border-slate-700 px-2.5 py-2 text-xs hover:bg-slate-800 disabled:opacity-50" :disabled="!activeProject" @click="projectStore.exportProject()">
+      Export project
+    </button>
+    <button type="button" class="rounded-md border border-slate-700 px-2.5 py-2 text-xs hover:bg-slate-800 disabled:opacity-50" @click="queueProjectAction({ type: PendingProjectActionType.import })">
+      Import project
+    </button>
+  </fieldset>
 
   <ProjectNameDialog
     :open="createDialogOpen"

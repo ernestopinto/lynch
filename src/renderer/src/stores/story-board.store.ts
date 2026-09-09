@@ -517,6 +517,7 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     isSaving,
     isExporting,
     exportStory,
+    createBoardSnapshot,
     isDirty,
     error,
     warningMessage,
