@@ -1,0 +1,104 @@
+import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { EventContent } from '../editor/event-note.mapper'
+import EventTextEditor from './EventTextEditor.vue'
+import { EditorContent } from '@tiptap/vue-3'
+
+let wrapper: VueWrapper | undefined
+const bounds = { x: 40, y: 100, left: 40, right: 120, top: 100, bottom: 120, width: 80, height: 20, toJSON: (): object => ({}) }
+const originalRangeBounds = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect')
+
+beforeEach(() => {
+  Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: (): DOMRect => bounds })
+})
+afterEach(() => {
+  wrapper?.unmount()
+  document.body.innerHTML = ''
+  if (originalRangeBounds) Object.defineProperty(Range.prototype, 'getBoundingClientRect', originalRangeBounds)
+  else Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect')
+  vi.restoreAllMocks()
+})
+
+async function openEditor(): Promise<void> {
+  wrapper = mount(EventTextEditor, { props: { text: 'Márcio arrived', notes: [] }, attachTo: document.body })
+  await flushPromises()
+  await wrapper.get('[role="textbox"]').trigger('keydown', { key: 'F10', shiftKey: true })
+  await flushPromises()
+}
+
+describe('event note popup', () => {
+  it.each(['right-click', 'keyboard'])('annotates the full selected phrase using %s', async (interaction) => {
+    wrapper = mount(EventTextEditor, { props: { text: 'Márcio arrived', notes: [] }, attachTo: document.body })
+    await flushPromises()
+    const current = wrapper.findComponent(EditorContent).props('editor')
+    if (!current) throw new Error('Editor missing')
+    current.commands.setTextSelection({ from: 1, to: 15 })
+    const textbox = wrapper.get('[role="textbox"]')
+    if (interaction === 'right-click') {
+      vi.spyOn(current.view, 'posAtCoords').mockReturnValue({ pos: 4, inside: 0 })
+      textbox.element.dispatchEvent(new MouseEvent('pointerdown', { button: 2, bubbles: true }))
+      current.commands.setTextSelection(4)
+      await textbox.trigger('contextmenu', { clientX: 60, clientY: 110 })
+    } else {
+      await textbox.trigger('keydown', { key: 'F10', shiftKey: true })
+    }
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Márcio arrived')
+    const input = document.querySelector<HTMLTextAreaElement>('[aria-label="Note text"]')
+    if (!input) throw new Error('Note field missing')
+    input.value = 'A note on the entire phrase'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')?.click()
+    await flushPromises()
+    expect(wrapper.emitted<[EventContent]>('change')?.[0]?.[0].notes[0]).toMatchObject({ from: 0, to: 14, text: 'A note on the entire phrase' })
+    expect(document.querySelector('[data-note-id]')?.textContent).toBe('Márcio arrived')
+  })
+
+  it('opens from the keyboard, focuses the note field and emits only when OK is clicked', async () => {
+    await openEditor()
+    const textarea = document.querySelector<HTMLTextAreaElement>('[aria-label="Note text"]')
+    expect(textarea).toBe(document.activeElement)
+    const submit = document.querySelector<HTMLButtonElement>('button[type="submit"]')
+    expect(submit?.disabled).toBe(true)
+    if (!textarea) throw new Error('Note field missing')
+    textarea.value = '  Important inspector  '
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper?.emitted('change')).toBeUndefined()
+    submit?.click()
+    await flushPromises()
+    const result = wrapper?.emitted<[EventContent]>('change')?.[0]?.[0]
+    expect(result?.text).toBe('Márcio arrived')
+    expect(result?.notes[0]).toMatchObject({ from: 0, to: 6, text: 'Important inspector' })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelector('[data-note-id]')?.textContent).toBe('Márcio')
+  })
+
+  it('cancels with Escape without changing the event', async () => {
+    await openEditor()
+    document.querySelector('textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(wrapper?.emitted('change')).toBeUndefined()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('shows note text safely on hover and lets the user edit or delete it', async () => {
+    const timestamp = '2026-09-06T12:00:00.000Z'
+    wrapper = mount(EventTextEditor, { props: {
+      text: 'Márcio arrived', notes: [{ id: 'note', from: 0, to: 6, text: '<b>Inspector</b>', createdAt: timestamp, updatedAt: timestamp }]
+    }, attachTo: document.body })
+    await flushPromises()
+    await wrapper.get('[data-note-id]').trigger('pointerover')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('<b>Inspector</b>')
+    expect(document.querySelector('[role="tooltip"] b')).toBeNull()
+    await wrapper.get('[role="textbox"]').trigger('keydown', { key: 'F10', shiftKey: true })
+    await flushPromises()
+    expect(document.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('<b>Inspector</b>')
+    const remove = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Delete note')
+    remove?.click()
+    await flushPromises()
+    expect(wrapper.emitted<[EventContent]>('change')?.[0]?.[0]).toEqual({ text: 'Márcio arrived', notes: [] })
+    expect(document.querySelector('[data-note-id]')).toBeNull()
+  })
+})
