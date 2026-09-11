@@ -21,6 +21,41 @@ function documentXml(zip: Buffer): string {
 }
 
 describe('story document export', () => {
+  it('inserts sorted notes after their selections with italic brackets and preserves surrounding text', async () => {
+    const timestamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
+    const board: StoryBoard = {
+      project: { id: 'project', name: 'Story', ...timestamps },
+      chains: [{ id: 'chain', projectId: 'project', name: 'Chapter', order: 0, ...timestamps }],
+      events: [{
+        id: 'event', chainId: 'chain', title: '', text: '  Diana met João.\nThe end.  ',
+        position: { x: 0, y: 0 }, ...timestamps,
+        notes: [
+          { id: 'second', from: 12, to: 16, text: 'Suspect', ...timestamps },
+          { id: 'first', from: 2, to: 7, text: 'Inspector & friend\nCheck later', ...timestamps }
+        ]
+      }],
+      connectors: []
+    }
+    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, true)))
+    const runs = [...xml.matchAll(/<w:r>(.*?)<\/w:r>/gs)].map((match) => ({
+      text: [...(match[1] ?? '').matchAll(/<w:t[^>]*>(.*?)<\/w:t>/gs)].map((text) => text[1]).join(''),
+      italic: (match[1] ?? '').includes('<w:i/>')
+    }))
+    expect(runs.filter((run) => run.italic).map((run) => run.text)).toEqual([
+      ' [Inspector &amp; friend', 'Check later]', ' [Suspect]'
+    ])
+    expect(runs.map((run) => run.text).join('')).toBe(
+      'ChapterDiana [Inspector &amp; friendCheck later] met João [Suspect].The end.'
+    )
+    expect(xml.match(/<w:br\/>/g)).toHaveLength(2)
+
+    const withoutNotes = documentXml(await Packer.toBuffer(buildStoryDocument(board)))
+    expect(withoutNotes).toContain('Diana met João.')
+    expect(withoutNotes).not.toContain('Inspector')
+    expect(withoutNotes).not.toContain('Suspect')
+    expect(board.events[0]?.notes?.[0]?.id).toBe('second')
+  })
+
   it('writes ordered chain headings and Unicode text into a valid docx package', async () => {
     const timestamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
     const board: StoryBoard = {
