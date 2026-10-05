@@ -135,14 +135,14 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     }
   }
 
-  async function exportStory(): Promise<void> {
+  async function exportStory(titlesOnly = false): Promise<void> {
     if (isExporting.value || isLoading.value || !activeProject.value) {
       return
     }
     isExporting.value = true
     error.value = null
     try {
-      await window.storyApi.exportStory(createBoardSnapshot())
+      await window.storyApi.exportStory(createBoardSnapshot(), titlesOnly)
     } catch (exportError: unknown) {
       error.value = toErrorMessage(exportError, 'Unable to export the story')
     } finally {

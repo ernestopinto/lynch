@@ -21,6 +21,29 @@ function documentXml(zip: Buffer): string {
 }
 
 describe('story document export', () => {
+  it('exports only titles in chain and connector order, including events without descriptions', async () => {
+    const timestamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
+    const board: StoryBoard = {
+      project: { id: 'project', name: 'Story', ...timestamps },
+      chains: [
+        { id: 'last', projectId: 'project', name: 'Last chapter', order: 1, ...timestamps },
+        { id: 'first', projectId: 'project', name: 'Prólogo & início', order: 0, ...timestamps }
+      ],
+      events: [
+        { id: 'second', chainId: 'first', title: 'Second event', text: 'Excluded description', position: { x: 0, y: 0 }, ...timestamps,
+          notes: [{ id: 'note', from: 0, to: 8, text: 'Excluded note', ...timestamps }] },
+        { id: 'first', chainId: 'first', title: 'João <arrives>', text: '', position: { x: 500, y: 0 }, ...timestamps },
+        { id: 'last', chainId: 'last', title: 'Final event', text: '', position: { x: 0, y: 0 }, ...timestamps }
+      ],
+      connectors: [{ id: 'link', chainId: 'first', sourceEventId: 'first', targetEventId: 'second', ...timestamps }]
+    }
+    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, true, true)))
+    const text = [...xml.matchAll(/<w:t[^>]*>(.*?)<\/w:t>/gs)].map((match) => match[1])
+    expect(text).toEqual(['Prólogo &amp; início', 'João &lt;arrives&gt;', 'Second event', 'Last chapter', 'Final event'])
+    expect(xml).not.toContain('Excluded description')
+    expect(xml).not.toContain('Excluded note')
+  })
+
   it('inserts sorted notes after their selections with italic brackets and preserves surrounding text', async () => {
     const timestamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
     const board: StoryBoard = {

@@ -2,7 +2,7 @@ import { Document, HeadingLevel, Paragraph, TextRun } from 'docx'
 import { orderStoryChains } from '../../shared/story-chain.logic'
 import type { StoryBoard, StoryEvent } from '../../shared/story.schemas'
 
-export function buildStoryDocument(board: StoryBoard, includeNotes = false): Document {
+export function buildStoryDocument(board: StoryBoard, includeNotes = false, titlesOnly = false): Document {
   return new Document({
     title: board.project.name,
     creator: 'Lynch',
@@ -15,8 +15,8 @@ export function buildStoryDocument(board: StoryBoard, includeNotes = false): Doc
           keepNext: true,
           spacing: { before: 240, after: 160 }
         }),
-        ...section.events.filter((event) => event.text.trim().length > 0).map((event) => new Paragraph({
-          children: buildEventRuns(event, includeNotes),
+        ...section.events.filter((event) => titlesOnly || event.text.trim().length > 0).map((event) => new Paragraph({
+          children: titlesOnly ? buildTextRuns(event.title) : buildEventRuns(event, includeNotes),
           spacing: { after: 160 }
         }))
       ])

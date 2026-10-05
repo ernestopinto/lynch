@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { NativeTextMenuContext } from '../../../shared/spelling.contracts'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import type { StoryNote } from '../../../shared/story.schemas'
 import { createEventEditorExtensions, removeEventNote, saveEventNote } from '../editor/event-note.extension'
 import { findNoteTarget, fromEventDocument, toEventDocument, type EventContent, type NoteTarget, type WordRange } from '../editor/event-note.mapper'
+import { showEventTextMenu } from '../editor/event-text-menu'
 import NotePopover from './NotePopover.vue'
 import TheEventNoteDialog from './TheEventNoteDialog.vue'
 
@@ -13,6 +15,7 @@ const target = ref<NoteTarget | null>(null)
 const hoveredNote = ref<StoryNote | null>(null)
 let hoverElement: HTMLElement | null = null
 let contextSelection: WordRange | undefined
+let removeTextMenuListener: (() => void) | undefined
 
 const editor = useEditor({
   extensions: createEventEditorExtensions(),
@@ -59,19 +62,23 @@ function hoverAnchor(): DOMRect | null {
   return hoverElement?.isConnected ? hoverElement.getBoundingClientRect() : null
 }
 
-function openNote(offset: number, point?: { x: number; y: number }, noteId?: string, selection?: WordRange): void {
+async function openTextMenu(offset: number, point?: { x: number; y: number }, noteId?: string, selection?: WordRange, requestId = 1): Promise<void> {
   const current = editor.value
   if (!current || target.value) return
   const content = fromEventDocument(current.state.doc)
   const selected = findNoteTarget(content, offset, noteId, selection)
-  if (!selected) return
-  if (point) {
+  if (point && selected) {
     const bounds = getRangeBounds(selected.range)
-    if (!bounds || point.x < bounds.left - 2 || point.x > bounds.right + 2 || point.y < bounds.top || point.y > bounds.bottom) return
+    if (!bounds || point.x < bounds.left - 2 || point.x > bounds.right + 2 || point.y < bounds.top || point.y > bounds.bottom) {
+      offset = -1
+    }
   }
   clearHover()
-  target.value = selected
-  current.setEditable(false, false)
+  const note = await showEventTextMenu(current, offset, noteId, selection, requestId)
+  if (note) {
+    target.value = note
+    current.setEditable(false, false)
+  }
 }
 
 function currentSelection(): WordRange | undefined {
@@ -84,21 +91,21 @@ function rememberContextSelection(event: PointerEvent): void {
   contextSelection = event.button === 2 ? currentSelection() : undefined
 }
 
-function onContextMenu(event: MouseEvent): void {
-  if (!editor.value) return
-  const position = editor.value.view.posAtCoords({ left: event.clientX, top: event.clientY })
-  const noteId = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-note-id]')?.dataset.noteId : undefined
+function onNativeContextMenu(context: NativeTextMenuContext): void {
+  const current = editor.value
+  if (!current) return
+  const element = context.keyboard ? document.activeElement : document.elementFromPoint(context.x, context.y)
+  if (!element || !current.view.dom.contains(element)) return
+  const position = context.keyboard ? current.state.selection.from : current.view.posAtCoords({ left: context.x, top: context.y })?.pos
+  const noteId = element.closest<HTMLElement>('[data-note-id]')?.dataset.noteId
   const selection = contextSelection ?? currentSelection()
   contextSelection = undefined
-  if (position) openNote(position.pos - 1, { x: event.clientX, y: event.clientY }, noteId, selection)
+  if (position !== undefined) void openTextMenu(position - 1, context.keyboard ? undefined : context, noteId, selection, context.requestId)
 }
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     clearHover()
-  } else if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') {
-    event.preventDefault()
-    if (editor.value) openNote(editor.value.state.selection.from - 1, undefined, undefined, currentSelection())
   }
 }
 
@@ -134,7 +141,11 @@ function onPointerOver(event: PointerEvent): void {
   hoveredNote.value = props.notes.find((note) => note.id === element?.dataset.noteId) ?? null
 }
 
-onBeforeUnmount(() => editor.value?.destroy())
+onMounted(() => { removeTextMenuListener = window.storyApi.onTextMenuRequested(onNativeContextMenu) })
+onBeforeUnmount(() => {
+  removeTextMenuListener?.()
+  editor.value?.destroy()
+})
 </script>
 
 <template>
@@ -143,7 +154,6 @@ onBeforeUnmount(() => editor.value?.destroy())
     @pointerdown.stop
     @pointerdown.capture="rememberContextSelection"
     @keydown.stop="onKeydown"
-    @contextmenu.stop.prevent="onContextMenu"
     @pointerover="onPointerOver"
     @pointerleave="clearHover"
     @blur.capture="clearHover"

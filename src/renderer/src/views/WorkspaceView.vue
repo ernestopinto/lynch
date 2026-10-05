@@ -8,6 +8,7 @@ import { useStoryBoardStore } from '../stores/story-board.store'
 const storyBoardStore = useStoryBoardStore()
 
 const isPreviewCollapsed = ref(false)
+const areEventDescriptionsHidden = ref(false)
 
 function collapsePreview(): void {
   isPreviewCollapsed.value = true
@@ -46,14 +47,24 @@ function expandPreview(): void {
               <p class="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Preview</p>
               <h2 class="mt-1 text-xl font-semibold text-white">Generated Story Preview</h2>
             </div>
-            <button
-              type="button"
-              class="ml-auto mt-1 shrink-0 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
-              :disabled="!storyBoardStore.activeProject || storyBoardStore.isLoading || storyBoardStore.isExporting"
-              @click="storyBoardStore.exportStory()"
-            >
-              {{ storyBoardStore.isExporting ? 'Exporting…' : 'Export .docx' }}
-            </button>
+            <div class="ml-auto mt-1 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="shrink-0 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+                :disabled="!storyBoardStore.activeProject || storyBoardStore.isLoading || storyBoardStore.isExporting"
+                @click="storyBoardStore.exportStory(true)"
+              >
+                 Export Titles .docx
+              </button>
+              <button
+                type="button"
+                class="shrink-0 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+                :disabled="!storyBoardStore.activeProject || storyBoardStore.isLoading || storyBoardStore.isExporting"
+                @click="storyBoardStore.exportStory()"
+              >
+                {{ storyBoardStore.isExporting ? 'Exporting…' : 'Export .docx' }}
+              </button>
+            </div>
           </div>
           <GeneratedStoryPreview />
         </div>
@@ -73,12 +84,24 @@ function expandPreview(): void {
     </section>
 
     <section class="workspace-board flex min-h-0 min-w-0 flex-col gap-3">
-      <div class="shrink-0">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Canvas</p>
-        <h2 class="mt-1 text-xl font-semibold text-white">Event Board</h2>
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Canvas</p>
+          <h2 class="mt-1 text-xl font-semibold text-white">Event Board</h2>
+        </div>
+        <button
+          type="button"
+          class="rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+          :aria-pressed="areEventDescriptionsHidden"
+          :title="areEventDescriptionsHidden ? 'Show event descriptions' : 'Hide event descriptions'"
+          :disabled="!storyBoardStore.activeProject || storyBoardStore.isLoading"
+          @click="areEventDescriptionsHidden = !areEventDescriptionsHidden"
+        >
+          Hide/Show Events
+        </button>
       </div>
       <div class="min-h-0 min-w-0 flex-1 overflow-auto">
-        <EventBoard />
+        <EventBoard :hide-event-descriptions="areEventDescriptionsHidden" />
       </div>
     </section>
   </main>

@@ -1,8 +1,20 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { NativeTextMenuContext, TextMenuContext, TextMenuResult } from '../shared/spelling.contracts'
 import { IpcChannel, type StoryApi } from '../shared/contracts'
 import type { StoryBoard, StoryProject } from '../shared/story.schemas'
 
+const textMenuListeners = new Set<(context: NativeTextMenuContext) => void>()
+ipcRenderer.on(IpcChannel.textMenuRequested, (_event, context: NativeTextMenuContext): void => {
+  for (const listener of textMenuListeners) listener(context)
+})
+
 const storyApi: StoryApi = {
+  onTextMenuRequested: (callback: (context: NativeTextMenuContext) => void): (() => void) => {
+    textMenuListeners.add(callback)
+    return () => { textMenuListeners.delete(callback) }
+  },
+  showTextMenu: (context: TextMenuContext): Promise<TextMenuResult> =>
+    ipcRenderer.invoke(IpcChannel.showTextMenu, context) as Promise<TextMenuResult>,
   exportProject: (board: StoryBoard): Promise<boolean> =>
     ipcRenderer.invoke(IpcChannel.exportProject, board) as Promise<boolean>,
   importProject: (): Promise<StoryProject | null> =>
@@ -23,8 +35,8 @@ const storyApi: StoryApi = {
   },
   getLastOpenedProjectId: () =>
     ipcRenderer.invoke(IpcChannel.getLastOpenedProjectId) as Promise<string | null>,
-  exportStory: (board: StoryBoard): Promise<boolean> =>
-    ipcRenderer.invoke(IpcChannel.exportStory, board) as Promise<boolean>,
+  exportStory: (board: StoryBoard, titlesOnly = false): Promise<boolean> =>
+    ipcRenderer.invoke(IpcChannel.exportStory, board, titlesOnly) as Promise<boolean>,
   setLastOpenedProjectId: async (projectId: string): Promise<void> => {
     await ipcRenderer.invoke(IpcChannel.setLastOpenedProjectId, projectId)
   },

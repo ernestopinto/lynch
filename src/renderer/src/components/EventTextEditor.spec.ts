@@ -3,12 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventContent } from '../editor/event-note.mapper'
 import EventTextEditor from './EventTextEditor.vue'
 import { EditorContent } from '@tiptap/vue-3'
+import type { StoryApi } from '../../../shared/contracts'
+import type { NativeTextMenuContext } from '../../../shared/spelling.contracts'
 
 let wrapper: VueWrapper | undefined
+let nativeMenu: (context: NativeTextMenuContext) => void
 const bounds = { x: 40, y: 100, left: 40, right: 120, top: 100, bottom: 120, width: 80, height: 20, toJSON: (): object => ({}) }
 const originalRangeBounds = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect')
 
 beforeEach(() => {
+  window.storyApi = {
+    showTextMenu: vi.fn().mockResolvedValue({ action: 'note' }),
+    onTextMenuRequested: vi.fn((callback: (context: NativeTextMenuContext) => void) => { nativeMenu = callback; return vi.fn() })
+  } as unknown as StoryApi
   Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: (): DOMRect => bounds })
 })
 afterEach(() => {
@@ -22,8 +29,14 @@ afterEach(() => {
 async function openEditor(): Promise<void> {
   wrapper = mount(EventTextEditor, { props: { text: 'Márcio arrived', notes: [] }, attachTo: document.body })
   await flushPromises()
-  await wrapper.get('[role="textbox"]').trigger('keydown', { key: 'F10', shiftKey: true })
+  openKeyboardMenu()
   await flushPromises()
+}
+
+function openKeyboardMenu(): void {
+  const textbox = document.querySelector<HTMLElement>('[role="textbox"]')
+  textbox?.focus()
+  nativeMenu({ requestId: 1, x: 60, y: 110, keyboard: true })
 }
 
 describe('event note popup', () => {
@@ -38,9 +51,13 @@ describe('event note popup', () => {
       vi.spyOn(current.view, 'posAtCoords').mockReturnValue({ pos: 4, inside: 0 })
       textbox.element.dispatchEvent(new MouseEvent('pointerdown', { button: 2, bubbles: true }))
       current.commands.setTextSelection(4)
-      await textbox.trigger('contextmenu', { clientX: 60, clientY: 110 })
+      const contextEvent = new MouseEvent('contextmenu', { clientX: 60, clientY: 110, bubbles: true, cancelable: true })
+      textbox.element.dispatchEvent(contextEvent)
+      expect(contextEvent.defaultPrevented).toBe(false)
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: (): Element => textbox.element })
+      nativeMenu({ requestId: 1, x: 60, y: 110, keyboard: false })
     } else {
-      await textbox.trigger('keydown', { key: 'F10', shiftKey: true })
+      openKeyboardMenu()
     }
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Márcio arrived')
@@ -92,7 +109,7 @@ describe('event note popup', () => {
     await wrapper.get('[data-note-id]').trigger('pointerover')
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('<b>Inspector</b>')
     expect(document.querySelector('[role="tooltip"] b')).toBeNull()
-    await wrapper.get('[role="textbox"]').trigger('keydown', { key: 'F10', shiftKey: true })
+    openKeyboardMenu()
     await flushPromises()
     expect(document.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('<b>Inspector</b>')
     const remove = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Delete note')

@@ -37,6 +37,8 @@ describe('useProjectStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     window.storyApi = {
+    onTextMenuRequested: vi.fn(() => vi.fn()),
+    showTextMenu: vi.fn().mockResolvedValue(null),
       exportProject: vi.fn().mockResolvedValue(true), importProject: vi.fn().mockResolvedValue(null), exportStory: vi.fn().mockResolvedValue(true),
       getAppInfo: vi.fn(),
       databaseHealthCheck: vi.fn(),
