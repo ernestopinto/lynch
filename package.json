@@ -1,6 +1,6 @@
 {
   "name": "lynch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Desktop creative writing and story-planning application",
   "main": "./out/main/index.js",
   "author": "Ernesto Pinto",
