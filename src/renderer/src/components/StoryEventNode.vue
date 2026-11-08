@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount } from 'vue'
+import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
 import { Handle, Position, useVueFlow } from '@vue-flow/core'
 import {
   DEFAULT_STORY_EVENT_DIMENSIONS,
@@ -11,7 +11,7 @@ import { useStoryBoardStore } from '../stores/story-board.store'
 import EventTextEditor from './EventTextEditor.vue'
 import type { EventContent } from '../editor/event-note.mapper'
 
-const props = defineProps<{ id: string; data: StoryEventNodeData; selected: boolean }>()
+const props = defineProps<{ id: string; data: StoryEventNodeData; selected: boolean; hideDescription?: boolean }>()
 const storyBoardStore = useStoryBoardStore()
 const { updateNodeInternals, viewport } = useVueFlow()
 
@@ -30,14 +30,16 @@ const cardDimensions = computed<StoryDimensions>(() =>
 const cardStyle = computed<Record<string, string>>(() => ({
   borderColor: props.data.chainColor,
   width: `${cardDimensions.value.width}px`,
-  height: `${cardDimensions.value.height}px`
+  height: props.hideDescription ? 'auto' : `${cardDimensions.value.height}px`
 }))
 let resizeState: ResizeState | null = null
 
-function onTitleInput(domEvent: Event): void {
-  if (domEvent.currentTarget instanceof HTMLInputElement) {
-    storyBoardStore.updateEventTitle(props.id, domEvent.currentTarget.value)
-  }
+watch(() => [props.hideDescription, props.data.event.title, cardDimensions.value.width], () => {
+  void nextTick(() => updateNodeInternals([props.id]))
+})
+
+function onTitleChange(content: EventContent): void {
+  storyBoardStore.updateEventTitle(props.id, content.text)
 }
 
 function onTextChange(content: EventContent): void {
@@ -115,12 +117,12 @@ onBeforeUnmount(() => {
   >
     <Handle type="target" :position="Position.Left" class="story-handle" />
     <div class="flex shrink-0 items-center justify-between rounded-t-md px-3 py-2" :style="{ backgroundColor: data.chainColor }">
-      <span class="max-w-44 truncate text-[10px] font-bold uppercase tracking-wider text-slate-950">
+      <span class="min-w-0 flex-1 whitespace-normal break-words text-[10px] font-bold uppercase tracking-wider text-slate-950">
         {{ data.chainName }}
       </span>
       <button
         type="button"
-        class="nodrag rounded px-1.5 text-sm font-bold text-slate-800 hover:bg-black/10"
+        class="nodrag shrink-0 rounded px-1.5 text-sm font-bold text-slate-800 hover:bg-black/10"
         title="Delete event"
         @pointerdown.stop
         @click.stop="storyBoardStore.deleteEvent(id)"
@@ -129,20 +131,22 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <div class="flex min-h-0 flex-1 flex-col gap-2 p-3">
-      <input
-        :value="data.event.title"
-        class="nodrag shrink-0 border-b border-amber-300 bg-transparent pb-1 text-sm font-bold outline-none focus:border-slate-700"
-        aria-label="Event title"
-        @pointerdown.stop
-        @input="onTitleInput"
+      <EventTextEditor
+        :text="data.event.title"
+        :notes="[]"
+        title-editor
+        :expanded-title="hideDescription"
+        @change="onTitleChange"
       />
       <EventTextEditor
+        v-if="!hideDescription"
         :text="data.event.text"
         :notes="data.event.notes ?? []"
         @change="onTextChange"
       />
     </div>
     <button
+      v-if="!hideDescription"
       type="button"
       class="nodrag nopan absolute bottom-1 right-1 flex h-5 w-5 cursor-se-resize items-center justify-center rounded-sm border border-slate-600/50 bg-slate-900/15 text-slate-700 hover:bg-slate-900/25 hover:text-slate-900"
       aria-label="Resize event card"

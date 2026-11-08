@@ -4,7 +4,10 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { DatabaseService } from './database/database.service'
 import { StoryBoardRepository } from './database/story-board.repository'
 import { StoryExportService } from './export/story-export.service'
+import { parseExportOptions } from '../shared/story-export.mapper'
 import { ProjectTransferService } from './export/project-transfer.service'
+import { TextMenuService } from './spelling/text-menu.service'
+import { textMenuRequestSchema } from '../shared/spelling.contracts'
 import { IpcChannel, type AppInfo, type DatabaseHealth } from '../shared/contracts'
 import {
   projectIdSchema,
@@ -31,11 +34,20 @@ function createWindow(): void {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
+      spellcheck: true,
       nodeIntegration: false,
       sandbox: false
     }
   })
   mainWindow = createdWindow
+  const textMenuService = new TextMenuService(createdWindow, join(app.getPath('userData'), 'spelling-languages.json'))
+  ipcMain.removeHandler(IpcChannel.showTextMenu)
+  ipcMain.handle(IpcChannel.showTextMenu, (event, payload: unknown) => {
+    if (event.sender !== createdWindow.webContents || event.senderFrame !== createdWindow.webContents.mainFrame) {
+      throw new Error('The story editor is unavailable.')
+    }
+    return textMenuService.showNative(textMenuRequestSchema.omit({ misspelled: true, suggestions: true }).parse(payload))
+  })
 
   rendererHasUnsavedChanges = false
   allowWindowClose = false
@@ -71,11 +83,11 @@ function registerIpcHandlers(): void {
     return projectTransferService.import(mainWindow)
   })
   const storyExportService = new StoryExportService()
-  ipcMain.handle(IpcChannel.exportStory, async (event, payload: unknown): Promise<boolean> => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) {
+  ipcMain.handle(IpcChannel.exportStory, async (event, payload: unknown, options: unknown): Promise<boolean> => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) {
       throw new Error('The story window is unavailable.')
     }
-    return storyExportService.export(storyBoardSchema.parse(payload), mainWindow)
+    return storyExportService.export(storyBoardSchema.parse(payload), mainWindow, parseExportOptions(options))
   })
   ipcMain.handle(IpcChannel.getAppInfo, (): AppInfo => ({
     name: app.getName(),

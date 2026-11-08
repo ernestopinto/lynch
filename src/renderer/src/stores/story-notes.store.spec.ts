@@ -18,6 +18,8 @@ it('keeps note edits pending and saves a detached snapshot only on project Save'
   }
   const save = vi.fn().mockImplementation(async (snapshot: StoryBoard): Promise<void> => { structuredClone(snapshot) })
   window.storyApi = {
+    onTextMenuRequested: vi.fn(() => vi.fn()),
+    showTextMenu: vi.fn().mockResolvedValue(null),
     loadProjectBoard: vi.fn().mockResolvedValue(board), saveProjectBoard: save,
     getAppInfo: vi.fn(), databaseHealthCheck: vi.fn(), listProjects: vi.fn(),
     createProject: vi.fn(), renameProject: vi.fn(), deleteProject: vi.fn(),

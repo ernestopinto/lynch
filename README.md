@@ -1,6 +1,8 @@
 # Lynch
 
-Lynch is an Electron desktop application for creative writing and visual story planning. This repository currently contains the FASE 1 technical foundation only.
+Lynch is an Electron desktop application for creative writing and visual story planning. It supports local projects, visual event chains, annotated event text, story previews, DOCX export, and portable project files backed by SQLite.
+
+Start with the [documentation index](docs/README.md) for features, setup, architecture, data storage, testing, releases, and the current development baseline.
 
 ## Requirements
 

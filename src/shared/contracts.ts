@@ -1,4 +1,6 @@
 import type { StoryBoard, StoryProject } from './story.schemas'
+import type { storyExportOptionsDto } from './story-export.schemas'
+import type { NativeTextMenuContext, TextMenuContext, TextMenuResult } from './spelling.contracts'
 
 export interface AppInfo {
   name: string
@@ -12,6 +14,8 @@ export interface DatabaseHealth {
 }
 
 export interface StoryApi {
+  onTextMenuRequested: (callback: (context: NativeTextMenuContext) => void) => () => void
+  showTextMenu: (context: TextMenuContext) => Promise<TextMenuResult>
   getAppInfo: () => Promise<AppInfo>
   databaseHealthCheck: () => Promise<DatabaseHealth>
   listProjects: () => Promise<StoryProject[]>
@@ -20,7 +24,7 @@ export interface StoryApi {
   deleteProject: (projectId: string) => Promise<void>
   loadProjectBoard: (projectId: string) => Promise<StoryBoard>
   saveProjectBoard: (board: StoryBoard) => Promise<void>
-  exportStory: (board: StoryBoard) => Promise<boolean>
+  exportStory: (board: StoryBoard, options: storyExportOptionsDto) => Promise<boolean>
   exportProject: (board: StoryBoard) => Promise<boolean>
   importProject: () => Promise<StoryProject | null>
   getLastOpenedProjectId: () => Promise<string | null>
@@ -31,6 +35,8 @@ export interface StoryApi {
 }
 
 export const IpcChannel = {
+  textMenuRequested: 'editor:text-menu-requested',
+  showTextMenu: 'editor:show-text-menu',
   getAppInfo: 'app:get-info',
   databaseHealthCheck: 'database:health-check',
   listProjects: 'projects:list',

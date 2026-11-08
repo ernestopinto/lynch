@@ -20,6 +20,8 @@ import {
 import StoryEventNode from './StoryEventNode.vue'
 import { type StoryEventNodeData, useStoryBoardStore } from '../stores/story-board.store'
 
+defineProps<{ hideEventDescriptions?: boolean }>()
+
 const EVENT_PLACEMENT_MARGIN = 24
 const INITIAL_VIEWPORT_MARGIN = 24
 const INITIAL_VIEWPORT_MAX_ZOOM = 1
@@ -204,7 +206,7 @@ function rectanglesOverlap(
         @edge-click="onEdgeClick"
       >
         <template #node-storyEvent="nodeProps">
-          <StoryEventNode v-bind="nodeProps" />
+          <StoryEventNode v-bind="nodeProps" :hide-description="hideEventDescriptions" />
         </template>
         <Background pattern-color="#334155" :gap="24" />
         <Controls />
