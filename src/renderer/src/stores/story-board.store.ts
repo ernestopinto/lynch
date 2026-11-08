@@ -22,6 +22,8 @@ import {
   type StoryPosition
 } from '../../../shared/story.schemas'
 import { createDemoStoryBoard } from '../data/demo-board'
+import type { StoryExportOptions } from '../../../shared/story-export.models'
+import { toExportOptionsDto } from '../../../shared/story-export.mapper'
 
 export interface StoryEventNodeData {
   event: StoryEvent
@@ -135,16 +137,17 @@ export const useStoryBoardStore = defineStore('story-board', () => {
     }
   }
 
-  async function exportStory(titlesOnly = false): Promise<void> {
+  async function exportStory(options: StoryExportOptions): Promise<boolean> {
     if (isExporting.value || isLoading.value || !activeProject.value) {
-      return
+      return false
     }
     isExporting.value = true
     error.value = null
     try {
-      await window.storyApi.exportStory(createBoardSnapshot(), titlesOnly)
+      return await window.storyApi.exportStory(createBoardSnapshot(), toExportOptionsDto(options))
     } catch (exportError: unknown) {
       error.value = toErrorMessage(exportError, 'Unable to export the story')
+      return false
     } finally {
       isExporting.value = false
     }

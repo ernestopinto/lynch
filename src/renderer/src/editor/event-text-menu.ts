@@ -5,13 +5,13 @@ import { TextMenuAction } from '../../../shared/spelling.contracts'
 import { findNoteTarget, findWordRange, fromEventDocument, type NoteTarget, type WordRange } from './event-note.mapper'
 
 export async function showEventTextMenu(
-  editor: Editor, offset: number, noteId?: string, selection?: WordRange, requestId = 1
+  editor: Editor, offset: number, noteId?: string, selection?: WordRange, requestId = 1, notesEnabled = true
 ): Promise<NoteTarget | null> {
   const document = editor.state.doc
   const content = fromEventDocument(document)
   const range = findWordRange(content.text, offset)
   const word = range ? content.text.slice(range.from, range.to) : ''
-  const note = findNoteTarget(content, offset, noteId, selection)
+  const note = notesEnabled ? findNoteTarget(content, offset, noteId, selection) : null
   if (selection) editor.commands.setTextSelection({ from: selection.from + 1, to: selection.to + 1 })
   editor.view.focus()
   const result = await window.storyApi.showTextMenu({

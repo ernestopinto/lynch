@@ -4,6 +4,8 @@ import { Packer } from 'docx'
 import { describe, expect, it } from 'vitest'
 import type { StoryBoard } from '../../shared/story.schemas'
 import { buildStoryDocument } from './story-document.mapper'
+import { createExportOptions } from '../../shared/story-export.mapper'
+import { ExportMode, ExportPurpose } from '../../shared/story-export.models'
 
 function documentXml(zip: Buffer): string {
   for (let offset = 0; offset < zip.length - 46; offset += 1) {
@@ -37,7 +39,7 @@ describe('story document export', () => {
       ],
       connectors: [{ id: 'link', chainId: 'first', sourceEventId: 'first', targetEventId: 'second', ...timestamps }]
     }
-    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, true, true)))
+    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, createExportOptions(ExportMode.titles, board.project.name, ExportPurpose.legacy))))
     const text = [...xml.matchAll(/<w:t[^>]*>(.*?)<\/w:t>/gs)].map((match) => match[1])
     expect(text).toEqual(['Prólogo &amp; início', 'João &lt;arrives&gt;', 'Second event', 'Last chapter', 'Final event'])
     expect(xml).not.toContain('Excluded description')
@@ -59,7 +61,7 @@ describe('story document export', () => {
       }],
       connectors: []
     }
-    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, true)))
+    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, { ...createExportOptions(ExportMode.full, board.project.name, ExportPurpose.legacy), includeNotes: true })))
     const runs = [...xml.matchAll(/<w:r>(.*?)<\/w:r>/gs)].map((match) => ({
       text: [...(match[1] ?? '').matchAll(/<w:t[^>]*>(.*?)<\/w:t>/gs)].map((text) => text[1]).join(''),
       italic: (match[1] ?? '').includes('<w:i/>')
@@ -72,7 +74,7 @@ describe('story document export', () => {
     )
     expect(xml.match(/<w:br\/>/g)).toHaveLength(2)
 
-    const withoutNotes = documentXml(await Packer.toBuffer(buildStoryDocument(board)))
+    const withoutNotes = documentXml(await Packer.toBuffer(buildStoryDocument(board, createExportOptions(ExportMode.full, board.project.name, ExportPurpose.legacy))))
     expect(withoutNotes).toContain('Diana met João.')
     expect(withoutNotes).not.toContain('Inspector')
     expect(withoutNotes).not.toContain('Suspect')
@@ -100,7 +102,7 @@ describe('story document export', () => {
     second.order = 0
     event.text = 'Diana <Beatriz> — ação\nOutra linha 😀'
     event.title = 'DO NOT EXPORT EVENT TITLE'
-    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board)))
+    const xml = documentXml(await Packer.toBuffer(buildStoryDocument(board, createExportOptions(ExportMode.full, board.project.name, ExportPurpose.legacy))))
     expect(xml.indexOf('Último capítulo')).toBeLessThan(xml.indexOf('Prólogo &amp; início'))
     expect(xml).toContain('Diana &lt;Beatriz&gt; — ação')
     expect(xml).toContain('Outra linha 😀')

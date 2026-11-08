@@ -9,7 +9,12 @@ import { showEventTextMenu } from '../editor/event-text-menu'
 import NotePopover from './NotePopover.vue'
 import TheEventNoteDialog from './TheEventNoteDialog.vue'
 
-const props = defineProps<{ text: string; notes: StoryNote[] }>()
+const props = withDefaults(defineProps<{
+  text: string
+  notes: StoryNote[]
+  titleEditor?: boolean
+  expandedTitle?: boolean
+}>(), { titleEditor: false, expandedTitle: false })
 const emit = defineEmits<{ change: [content: EventContent] }>()
 const target = ref<NoteTarget | null>(null)
 const hoveredNote = ref<StoryNote | null>(null)
@@ -24,7 +29,7 @@ const editor = useEditor({
   enablePasteRules: false,
   editorProps: {
     attributes: {
-      'aria-label': 'Event text', role: 'textbox', 'aria-multiline': 'true',
+      'aria-label': props.titleEditor ? 'Event title' : 'Event text', role: 'textbox', 'aria-multiline': 'true',
       spellcheck: 'true', class: 'event-text-content'
     }
   },
@@ -74,7 +79,7 @@ async function openTextMenu(offset: number, point?: { x: number; y: number }, no
     }
   }
   clearHover()
-  const note = await showEventTextMenu(current, offset, noteId, selection, requestId)
+  const note = await showEventTextMenu(current, offset, noteId, selection, requestId, !props.titleEditor)
   if (note) {
     target.value = note
     current.setEditable(false, false)
@@ -150,7 +155,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="event-text-editor nodrag nopan nowheel min-h-0 flex-1 overflow-auto pr-2 text-xs leading-5"
+    class="event-text-editor nodrag nopan nowheel overflow-auto pr-2 leading-5"
+    :class="titleEditor
+      ? ['min-h-6 shrink-0 border-b border-amber-300 pb-1 text-sm font-bold focus-within:border-slate-700', expandedTitle ? '' : 'max-h-[40%]']
+      : 'min-h-0 flex-1 text-xs'"
     @pointerdown.stop
     @pointerdown.capture="rememberContextSelection"
     @keydown.stop="onKeydown"

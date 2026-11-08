@@ -1,4 +1,5 @@
 import type { StoryBoard, StoryProject } from './story.schemas'
+import type { storyExportOptionsDto } from './story-export.schemas'
 import type { NativeTextMenuContext, TextMenuContext, TextMenuResult } from './spelling.contracts'
 
 export interface AppInfo {
@@ -23,7 +24,7 @@ export interface StoryApi {
   deleteProject: (projectId: string) => Promise<void>
   loadProjectBoard: (projectId: string) => Promise<StoryBoard>
   saveProjectBoard: (board: StoryBoard) => Promise<void>
-  exportStory: (board: StoryBoard, titlesOnly?: boolean) => Promise<boolean>
+  exportStory: (board: StoryBoard, options: storyExportOptionsDto) => Promise<boolean>
   exportProject: (board: StoryBoard) => Promise<boolean>
   importProject: () => Promise<StoryProject | null>
   getLastOpenedProjectId: () => Promise<string | null>

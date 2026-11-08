@@ -4,11 +4,24 @@ import EventBoard from '../components/EventBoard.vue'
 import ChainControls from '../components/ChainControls.vue'
 import GeneratedStoryPreview from '../components/GeneratedStoryPreview.vue'
 import { useStoryBoardStore } from '../stores/story-board.store'
+import TheStoryExportDialog from '../components/TheStoryExportDialog.vue'
+import { ExportMode, type StoryExportOptions } from '../../../shared/story-export.models'
 
 const storyBoardStore = useStoryBoardStore()
 
 const isPreviewCollapsed = ref(false)
 const areEventDescriptionsHidden = ref(false)
+const exportMode = ref<ExportMode | null>(null)
+
+function openExport(mode: ExportMode): void {
+  storyBoardStore.error = null
+  exportMode.value = mode
+}
+
+async function submitExport(options: StoryExportOptions): Promise<void> {
+  await storyBoardStore.exportStory(options)
+  if (!storyBoardStore.error) exportMode.value = null
+}
 
 function collapsePreview(): void {
   isPreviewCollapsed.value = true
@@ -20,6 +33,15 @@ function expandPreview(): void {
 </script>
 
 <template>
+  <TheStoryExportDialog
+    v-if="exportMode && storyBoardStore.activeProject"
+    :mode="exportMode"
+    :project-title="storyBoardStore.activeProject.name"
+    :busy="storyBoardStore.isExporting"
+    :error="storyBoardStore.error"
+    @close="exportMode = null"
+    @submit="submitExport"
+  />
   <main
     class="workspace min-h-0 min-w-0 flex-1 gap-5 overflow-auto p-5"
     :class="{ 'workspace--collapsed': isPreviewCollapsed }"
@@ -52,7 +74,7 @@ function expandPreview(): void {
                 type="button"
                 class="shrink-0 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
                 :disabled="!storyBoardStore.activeProject || storyBoardStore.isLoading || storyBoardStore.isExporting"
-                @click="storyBoardStore.exportStory(true)"
+                @click="openExport(ExportMode.titles)"
               >
                  Export Titles .docx
               </button>
@@ -60,7 +82,7 @@ function expandPreview(): void {
                 type="button"
                 class="shrink-0 rounded-md bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
                 :disabled="!storyBoardStore.activeProject || storyBoardStore.isLoading || storyBoardStore.isExporting"
-                @click="storyBoardStore.exportStory()"
+                @click="openExport(ExportMode.full)"
               >
                 {{ storyBoardStore.isExporting ? 'Exporting…' : 'Export .docx' }}
               </button>

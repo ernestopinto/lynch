@@ -40,6 +40,34 @@ function openKeyboardMenu(): void {
 }
 
 describe('event note popup', () => {
+  it('edits multiline titles with spelling enabled and correction undo, without offering notes', async () => {
+    wrapper = mount(EventTextEditor, { props: { text: 'teh title', notes: [], titleEditor: true }, attachTo: document.body })
+    await flushPromises()
+    const textbox = wrapper.get('[aria-label="Event title"]')
+    expect(textbox.attributes('aria-multiline')).toBe('true')
+    expect(textbox.attributes('spellcheck')).toBe('true')
+    const current = wrapper.findComponent(EditorContent).props('editor')
+    if (!current) throw new Error('Editor missing')
+    current.view.setProps({ handleScrollToSelection: () => true })
+    current.commands.setTextSelection(10)
+    current.commands.keyboardShortcut('Enter')
+    current.commands.insertContent('Second line')
+    expect(wrapper.emitted<[EventContent]>('change')?.at(-1)?.[0].text).toBe('teh title\nSecond line')
+    current.commands.setTextSelection(2)
+    vi.mocked(window.storyApi.showTextMenu).mockResolvedValue({ action: 'replace', text: 'the' })
+    openKeyboardMenu()
+    await flushPromises()
+    expect(window.storyApi.showTextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ word: 'teh', note: null }))
+    expect(wrapper.emitted<[EventContent]>('change')?.at(-1)?.[0]).toMatchObject({ text: 'the title\nSecond line', notes: [] })
+    vi.mocked(window.storyApi.showTextMenu).mockResolvedValue({ action: 'undo' })
+    openKeyboardMenu()
+    await flushPromises()
+    expect(wrapper.emitted<[EventContent]>('change')?.at(-1)?.[0].text).toBe('teh title\nSecond line')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    await wrapper.setProps({ text: 'Loaded\nfrom saved project' })
+    expect(textbox.text()).toBe('Loaded\nfrom saved project')
+  })
+
   it.each(['right-click', 'keyboard'])('annotates the full selected phrase using %s', async (interaction) => {
     wrapper = mount(EventTextEditor, { props: { text: 'Márcio arrived', notes: [] }, attachTo: document.body })
     await flushPromises()

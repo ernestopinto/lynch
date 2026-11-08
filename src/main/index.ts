@@ -4,6 +4,7 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { DatabaseService } from './database/database.service'
 import { StoryBoardRepository } from './database/story-board.repository'
 import { StoryExportService } from './export/story-export.service'
+import { parseExportOptions } from '../shared/story-export.mapper'
 import { ProjectTransferService } from './export/project-transfer.service'
 import { TextMenuService } from './spelling/text-menu.service'
 import { textMenuRequestSchema } from '../shared/spelling.contracts'
@@ -82,14 +83,11 @@ function registerIpcHandlers(): void {
     return projectTransferService.import(mainWindow)
   })
   const storyExportService = new StoryExportService()
-  ipcMain.handle(IpcChannel.exportStory, async (event, payload: unknown, titlesOnly: unknown = false): Promise<boolean> => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) {
+  ipcMain.handle(IpcChannel.exportStory, async (event, payload: unknown, options: unknown): Promise<boolean> => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) {
       throw new Error('The story window is unavailable.')
     }
-    if (typeof titlesOnly !== 'boolean') {
-      throw new Error('Invalid story export option.')
-    }
-    return storyExportService.export(storyBoardSchema.parse(payload), mainWindow, titlesOnly)
+    return storyExportService.export(storyBoardSchema.parse(payload), mainWindow, parseExportOptions(options))
   })
   ipcMain.handle(IpcChannel.getAppInfo, (): AppInfo => ({
     name: app.getName(),

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { NativeTextMenuContext, TextMenuContext, TextMenuResult } from '../shared/spelling.contracts'
 import { IpcChannel, type StoryApi } from '../shared/contracts'
 import type { StoryBoard, StoryProject } from '../shared/story.schemas'
+import type { storyExportOptionsDto } from '../shared/story-export.schemas'
 
 const textMenuListeners = new Set<(context: NativeTextMenuContext) => void>()
 ipcRenderer.on(IpcChannel.textMenuRequested, (_event, context: NativeTextMenuContext): void => {
@@ -35,8 +36,8 @@ const storyApi: StoryApi = {
   },
   getLastOpenedProjectId: () =>
     ipcRenderer.invoke(IpcChannel.getLastOpenedProjectId) as Promise<string | null>,
-  exportStory: (board: StoryBoard, titlesOnly = false): Promise<boolean> =>
-    ipcRenderer.invoke(IpcChannel.exportStory, board, titlesOnly) as Promise<boolean>,
+  exportStory: (board: StoryBoard, options: storyExportOptionsDto): Promise<boolean> =>
+    ipcRenderer.invoke(IpcChannel.exportStory, board, options) as Promise<boolean>,
   setLastOpenedProjectId: async (projectId: string): Promise<void> => {
     await ipcRenderer.invoke(IpcChannel.setLastOpenedProjectId, projectId)
   },
