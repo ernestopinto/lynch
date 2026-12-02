@@ -169,7 +169,7 @@ export class StoryBoardRepository {
         INSERT INTO story_projects (id, name, created_at, updated_at)
         VALUES (@id, @name, @createdAt, @updatedAt)
       `).run(validated.project)
-      this.saveProjectBoard(validated)
+      this.saveProjectBoard(this.resolveImportIdCollisions(validated))
       return validated.project
     })()
   }
@@ -236,6 +236,47 @@ export class StoryBoardRepository {
       }
     })
     saveTransaction(validatedBoard)
+  }
+
+  private resolveImportIdCollisions(board: StoryBoard): StoryBoard {
+    const chainIds = this.createImportIdMap('story_chains', board.chains)
+    const eventIds = this.createImportIdMap('story_events', board.events)
+    const connectorIds = this.createImportIdMap('story_connectors', board.connectors)
+    return {
+      ...board,
+      chains: board.chains.map((chain) => ({ ...chain, id: chainIds.get(chain.id) ?? chain.id })),
+      events: board.events.map((event) => ({
+        ...event,
+        id: eventIds.get(event.id) ?? event.id,
+        chainId: chainIds.get(event.chainId) ?? event.chainId
+      })),
+      connectors: board.connectors.map((connector) => ({
+        ...connector,
+        id: connectorIds.get(connector.id) ?? connector.id,
+        chainId: chainIds.get(connector.chainId) ?? connector.chainId,
+        sourceEventId: eventIds.get(connector.sourceEventId) ?? connector.sourceEventId,
+        targetEventId: eventIds.get(connector.targetEventId) ?? connector.targetEventId
+      }))
+    }
+  }
+
+  private createImportIdMap(
+    table: 'story_chains' | 'story_events' | 'story_connectors',
+    items: readonly { id: string }[]
+  ): Map<string, string> {
+    const findExisting = this.database.prepare(`SELECT id FROM ${table} WHERE id = ?`)
+    const reservedIds = new Set(items.map((item) => item.id))
+    const replacements = new Map<string, string>()
+    for (const { id } of items) {
+      if (!findExisting.get(id) || replacements.has(id)) continue
+      let replacement = randomUUID()
+      while (reservedIds.has(replacement) || findExisting.get(replacement)) {
+        replacement = randomUUID()
+      }
+      reservedIds.add(replacement)
+      replacements.set(id, replacement)
+    }
+    return replacements
   }
 
   public getLastOpenedProjectId(): string | null {

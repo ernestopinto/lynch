@@ -60,12 +60,66 @@ describe('SQLite event notes', () => {
     expect(repository.loadProjectBoard(board.project.id).events).toEqual([])
   })
 
-  it('rolls back an overwrite and remembered project when foreign IDs collide', () => {
+  it('imports a demo-derived project without changing the existing demo or losing references', () => {
+    const firstEvent = board.events[0]
+    if (!firstEvent) throw new Error('Missing fixture event')
+    repository.saveProjectBoard({
+      ...board,
+      events: [firstEvent, { ...firstEvent, id: 'second-event', createdAt: '2026-01-02T00:00:00.000Z' }],
+      connectors: [{
+        id: 'connector', chainId: firstEvent.chainId, sourceEventId: firstEvent.id,
+        targetEventId: 'second-event', createdAt: firstEvent.createdAt, updatedAt: firstEvent.updatedAt
+      }]
+    })
+    const original = repository.loadProjectBoard(board.project.id)
+    const imported = structuredClone(original)
+    imported.project = { ...original.project, id: 'foreign-project', name: 'Imported project' }
+    imported.chains = imported.chains.map((chain) => ({ ...chain, projectId: imported.project.id }))
+    const event = imported.events[0]
+    if (!event) throw new Error('Missing fixture event')
+    event.notes = board.events[0]?.notes ?? []
+
+    repository.importProjectBoard(parseProjectFile(serializeProjectFile(imported)))
+    const loaded = repository.loadProjectBoard(imported.project.id)
+    expect(loaded.project).toEqual(imported.project)
+    for (const key of ['chains', 'events', 'connectors'] as const) {
+      expect(loaded[key]).toHaveLength(imported[key].length)
+      expect(loaded[key].every((item) => !original[key].some((existing) => existing.id === item.id))).toBe(true)
+    }
+    for (const [index, chain] of loaded.chains.entries()) {
+      expect(chain).toEqual({ ...imported.chains[index], id: chain.id })
+      const sourceChain = imported.chains[index]
+      const sourceEvents = imported.events.filter((item) => item.chainId === sourceChain?.id)
+      const loadedEvents = loaded.events.filter((item) => item.chainId === chain.id)
+      expect(loadedEvents).toHaveLength(sourceEvents.length)
+      for (const [eventIndex, loadedEvent] of loadedEvents.entries()) {
+        expect(loadedEvent).toEqual({ ...sourceEvents[eventIndex], id: loadedEvent.id, chainId: chain.id })
+      }
+      const sourceConnectors = imported.connectors.filter((item) => item.chainId === sourceChain?.id)
+      const loadedConnectors = loaded.connectors.filter((item) => item.chainId === chain.id)
+      expect(loadedConnectors).toHaveLength(sourceConnectors.length)
+      for (const [connectorIndex, connector] of loadedConnectors.entries()) {
+        const source = sourceConnectors[connectorIndex]
+        expect(connector).toEqual({
+          ...source, id: connector.id, chainId: chain.id,
+          sourceEventId: loadedEvents[sourceEvents.findIndex((item) => item.id === source?.sourceEventId)]?.id,
+          targetEventId: loadedEvents[sourceEvents.findIndex((item) => item.id === source?.targetEventId)]?.id
+        })
+      }
+    }
+    expect(repository.loadProjectBoard(original.project.id)).toEqual(original)
+    expect(database.pragma('foreign_key_check')).toEqual([])
+    repository.importProjectBoard(imported, true)
+    expect(repository.loadProjectBoard(imported.project.id).events).toHaveLength(imported.events.length)
+    expect(repository.loadProjectBoard(original.project.id)).toEqual(original)
+  })
+
+  it('rolls back an overwrite and remembered project when imported IDs are duplicated', () => {
     repository.saveProjectBoard(board)
     repository.setLastOpenedProjectId(board.project.id)
     const other = repository.createProject('Other')
     repository.saveProjectBoard({ ...board, project: other, chains: board.chains.map((chain) => ({ ...chain, id: 'occupied', projectId: other.id })), events: [] })
-    const invalid = { ...board, chains: board.chains.map((chain) => ({ ...chain, id: 'occupied' })), events: [] }
+    const invalid = { ...board, chains: [...board.chains, ...board.chains], events: [] }
     expect(() => repository.importProjectBoard(invalid, true)).toThrow()
     expect(repository.loadProjectBoard(board.project.id).events[0]?.notes).toEqual(board.events[0]?.notes)
     expect(repository.getLastOpenedProjectId()).toBe(board.project.id)
